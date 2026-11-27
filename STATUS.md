@@ -239,3 +239,6 @@
 - **SEC-060a + SEC-062a ✅** — `REVOKE CONNECT ... FROM PUBLIC` on `onboard`/`postgres` (live + README restore step); nginx comment `:8001`.
 - **QA check — Robustness after Phase 7 removal ✅ PASS (2026-11-23)** — ROB-023–026 in `ROB-AUDIT.md`. Pages/404/405 fine, stale cookies ignored. ROB-023a/024a fixed (below).
 - **ROB-023a + ROB-024a ✅** — nginx `absolute_redirect off` + Docker `resolver` with variable web/minio upstreams: recreated web on a new IP recovers in ≤10 s without nginx restart; nginx starts with web down. Committed.
+- **ELI5 vulnerability explainer (2026-11-26)** — read-only walkthrough of open SEC/BUS items. Remaining: web uses MinIO/Postgres root creds (SEC-004/061), no login throttle without Cloudflare Access (SEC-006), weak live SECRET_KEY (SEC-036), partial CSP (SEC-041), client-side "reviewed" gate (BUS-006). Stale in audit file: SEC-002/009 (.gitignore present, console bound to 127.0.0.1). No code changes.
+- **Project analysis (2026-11-27)** — read-only onboarding overview (stack, structure, patterns, commands). Stack live: db/minio/web healthy, nginx up; 45 tests. Noted stale `CLAUDE.md` "Current state" + `http://localhost` (actual `:8001`). No code changes.
+- **tech-stack.md ✅ (2026-11-27, user request)** — saved the project analysis (stack, architecture, dirs, entry points, patterns, commands, open items). Uncommitted.
