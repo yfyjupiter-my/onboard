@@ -5,35 +5,44 @@
   <i class="bgshape s4"></i><i class="bgshape s5"></i>
   <i id="spot" aria-hidden="true"></i>
   {% include "_topbar.html" %}
-  <div class="card">
-    <h1 class="title" style="margin-bottom:10px;font-size:34px">Your onboarding <em>checklist</em></h1>
-    <p style="color:var(--muted);margin:0 0 18px">Work through each item. Some end with a short quiz.</p>
+  {# T9.7 theme B "Banner + Row Cards": the title has its own banner card; each item is a standalone row card. #}
+  <div class="card cl-banner">
+    <i class="cl-s1" aria-hidden="true"></i><i class="cl-s2" aria-hidden="true"></i>
+    <div>
+      <p class="kicker">New joiner onboarding</p>
+      <h1 class="title">Your onboarding <em>checklist</em></h1>
+      <p class="cl-lede">Work through each item. Some end with a short quiz.</p>
+    </div>
+    <ul class="cl-legend" aria-label="Status key">
+      <li><span class="mk is-done" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Completed</li>
+      <li><span class="mk is-viewed" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></span>In progress</li>
+      <li><span class="mk is-new" aria-hidden="true"></span>Not started</li>
+      <li><span class="mk is-locked" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>Locked</li>
+    </ul>
+  </div>
 
-    {% for chapter in chapters %}
-    <section aria-labelledby="ch{{ chapter.number }}" style="margin-top:{% if forloop.first %}0{% else %}28px{% endif %}">
-      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px">
-        <h2 id="ch{{ chapter.number }}" class="title" style="font-size:22px;margin:0">
-          <span style="display:block;font:700 11px/1.4 Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:4px">Chapter {{ chapter.number }}</span>
-          {{ chapter.name }}
-        </h2>
-        <span class="tag {% if chapter.done == chapter.rows|length %}done{% else %}neutral{% endif %}">{{ chapter.done }} / {{ chapter.rows|length }} done</span>
-      </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px">
+  {% for chapter in chapters %}
+  <section class="cl-sec" aria-labelledby="ch{{ chapter.number }}">
+    <div class="cl-sec-h">
+      <h2 id="ch{{ chapter.number }}" class="title"><span class="kicker">Chapter {{ chapter.number }}</span>{{ chapter.name }}</h2>
+      <span class="cl-rule" aria-hidden="true"></span>
+      <span class="tag {% if chapter.done == chapter.rows|length %}done{% else %}neutral{% endif %}">{{ chapter.done }} / {{ chapter.rows|length }} done</span>
+    </div>
+    <ul class="cl-rows">
     {% for material, progress, has_quiz, locked in chapter.rows %}
+      <li>
       {% if locked %}
-      <div class="tile article locked" aria-disabled="true">
-        <span class="cover">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-        </span>
-        <span class="body">
+      <div class="tile cl-row locked" aria-disabled="true">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+        <span class="txt">
           <span class="kicker">{{ material.get_type_display }}{% if has_quiz %} · Quiz{% endif %}</span>
           <span class="headline">{{ material.title }}</span>
-          <span class="foot"><span class="tag neutral">Locked · complete the rest of this chapter first</span></span>
         </span>
+        <span class="st is-locked"><span class="mk is-locked" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span>Locked · complete the rest of this chapter first</span></span>
       </div>
       {% else %}
-      <a href="{% url 'material' material.id %}" class="tile article type-{{ material.type }}">
-        <span class="cover">
+      <a href="{% url 'material' material.id %}" class="tile cl-row type-{{ material.type }}{% if progress.status == 'completed' %} is-done{% endif %}">
+        <span class="ic">
         {% if material.type == 'video' %}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg>
         {% elif material.type == 'image' %}
@@ -44,36 +53,35 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
         {% endif %}
         </span>
-        <span class="body">
+        <span class="txt">
           <span class="kicker">{{ material.get_type_display }}{% if has_quiz %} · Quiz{% endif %}</span>
           <span class="headline">{{ material.title }}</span>
-          <span class="foot">
-          {% if progress.status == 'completed' %}
-            <span class="tag done">Completed</span>
-          {% elif progress.status == 'viewed' %}
-            <span class="tag todo">In progress</span>
-          {% else %}
-            <span class="tag neutral">Not started</span>
-          {% endif %}
-          </span>
         </span>
+        {% if progress.status == 'completed' %}
+        <span class="st is-done"><span class="mk is-done" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span>Completed</span>
+        {% elif progress.status == 'viewed' %}
+        <span class="st is-viewed"><span class="mk is-viewed" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></span><span>In progress</span>
+        {% else %}
+        <span class="st is-new"><span class="mk is-new" aria-hidden="true"></span><span>Not started</span>
+        {% endif %}
+          <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </a>
       {% endif %}
+      </li>
     {% endfor %}
-    </div>
-    </section>
-    {% empty %}
-      <p class="my-[18px]" style="color:var(--muted)">No materials assigned yet.</p>
-    {% endfor %}
-  </div>
+    </ul>
+  </section>
+  {% empty %}
+  <p class="cl-empty">No materials assigned yet.</p>
+  {% endfor %}
 
   {% if topbar.total and topbar.done == topbar.total %}
   <dialog id="congrats" class="card" aria-labelledby="congrats-title" aria-describedby="congrats-desc"
           data-key="onboard-congrats-v2-{{ request.user.id }}-{{ topbar.total }}">
-    <div style="font-size:48px;line-height:1" aria-hidden="true">🎉</div>
-    <h2 id="congrats-title" class="title" style="font-size:28px;margin:12px 0 6px">Congratulations!</h2>
-    <p id="congrats-desc" style="color:var(--muted);margin:0">You've completed all your onboarding materials.</p>
-    <form method="dialog"><button class="btn primary" style="width:100%;margin-top:18px" autofocus>Close</button></form>
+    <div class="cg-emoji" aria-hidden="true">🎉</div>
+    <h2 id="congrats-title" class="title">Congratulations!</h2>
+    <p id="congrats-desc">You've completed all your onboarding materials.</p>
+    <form method="dialog"><button class="btn primary" autofocus>Close</button></form>
   </dialog>
   {% endif %}
 

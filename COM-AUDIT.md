@@ -412,3 +412,43 @@ Verdict: ✅ Correct
 Action Needed: None. At 320 and 390px the chip is 75px wide ("0/1") and centred, with no horizontal scroll. 200% zoom on a 1280px screen gives 640 CSS px, which uses the same compact layout. Under `prefers-reduced-motion` the global rule removes the fill and ring animations, so the final `scaleX(--p)` and `stroke-dashoffset` show immediately. `checklist.js` still skips the ribbon burst and opens the popup directly.
 
 Gate: **PASS**. No open COM items from T9.6.
+
+## T9.8 audit gate — checklist theme B "Banner + Row Cards" (T9.7, 2026-12-03)
+
+COM-050: contrast of the new checklist text and marks
+Verdict: ✅ Correct
+Action Needed: None. Measured: amber kicker on the banner tint 5.00:1, muted intro on the tint 5.17:1, `<em>` teal on the tint 4.90:1, title 14.45:1. Status labels on white: teal 5.47, amber 5.59, muted 5.77. Locked text on `--bg` 5.41. Status marks are `aria-hidden` and always sit next to their text label (1.4.1). The "Not started" ring was 2.66:1 on white in the playground. It is now 70% muted (about 3.3:1), the same as the locked ring, so it clears 3:1 (1.4.11) even though the text carries the meaning.
+
+COM-051: structure, names and reading order
+Verdict: ✅ Correct
+Action Needed: None. One `h1` (banner), then one `h2` per chapter ("Chapter N" kicker + name), as before. Items are now a `<ul>`/`<li>` list, so screen readers announce the count. Each unlocked item is one link, and its name reads kicker, title, status ("PDF · Quiz, Leave and benefits policy, Completed"). Every SVG is `aria-hidden`. The status key is a `<ul aria-label="Status key">`. The banner is a `<div>`, not a second `<header>`, so there is still only one banner landmark (the top bar).
+
+COM-052: locked items
+Verdict: ✅ Correct
+Action Needed: None. A locked item is not a link (not focusable) and shows "Locked · complete the rest of this chapter first" in visible text, plus a lock icon and a dashed border. It has no opacity fade (COM-006). Background is opaque `--bg`, so the floating page shapes no longer show through behind the muted text (found in the live render). Note: `aria-disabled` on a generic `<div>` is ignored by assistive tech. The visible text carries the state, same as before T9.7.
+
+COM-053: reflow, focus, motion, touch
+Verdict: ✅ Correct
+Action Needed: None. Rendered the live template with 9 sample rows (all four states, plus a 104-character title) at 1240, 390 and 320px: no horizontal scroll with overlay scrollbars, and long titles wrap (`overflow-wrap:anywhere`). The 8px seen only with a classic desktop scrollbar comes from the top bar's `50vw` full-bleed and was there before this change (see STATUS). Below 720px: one column, status under the title, arrow hidden. Rows are at least 72px tall (2.5.8). Focus is the existing `.tile:focus-visible` amber 2px ring (5.23:1 on `--bg`), and `scroll-padding-top:96px` keeps it clear of the bar. Hover lift and arrow nudge are transitions, which the global reduced-motion rule removes.
+
+Gate: **PASS**. No open COM items from T9.8.
+
+## T9.10 audit gate — top bar: brand removed, profile on the left (T9.9, 2026-12-03)
+
+COM-054: reading order, focus order, landmarks
+Verdict: ✅ Correct
+Action Needed: None. DOM order is profile (name, email; avatar `aria-hidden`) → progress chip → Log out, so screen readers hear who is signed in, then progress, then the action. The profile block isn't a link (user decision), so the bar's only focusable control is now Log out (white focus ring, 5.47:1). Log out's `aria-label` still matches its visible text (2.5.3). The `<header>` is still the page's only banner landmark.
+
+COM-055: way back to the checklist without the brand link
+Verdict: ✅ Correct
+Action Needed: None. The brand was the bar's home link. Every page still has a visible route back: the material page has "← Back", the quiz has "Cancel" (to the material), and the result page has "Back to checklist". The checklist page is the home page itself. 2.4.5 (Multiple Ways) doesn't apply to a 4-screen linear flow; consistent navigation (3.2.3) holds because the bar is the same on every page.
+
+COM-056: layout, overlap, reflow, contrast
+Verdict: ✅ Correct
+Action Needed: None. Measured the live template at 320/390/721/760/800/960/1024/1280px. With the real user, the profile-to-chip gap is ≥60px. With a very long name + email, it is ≥17px (the name ends in "…"). No horizontal scroll with overlay scrollbars. With Log out no longer between the profile and the chip, `.me` max-width is relaxed to `min(260px, 50vw − 120px)`: the long name gets 195px at 721px (was 74px). Below 720px the name and email stay screen-reader only (COM-014), and the avatar sits at the left edge. Colours unchanged (white on teal 5.47:1). Animations unchanged; reduced motion is still handled by the global rule.
+
+Gate: **PASS**. No open COM items from T9.10.
+
+COM-057: T9.9 follow-up, profile vertical centring (2026-12-03)
+Verdict: ✅ Correct
+Action Needed: None. CSS only (bar padding 10/14px, `.ident{margin-top:-3px}`). Bar height, chip position, `scroll-padding-top` and the 36px avatar / Log out target sizes are unchanged. Text and colours are unchanged. Pixel-measured: avatar, name/email and Log out all centre at 28px, the middle of the visible teal.

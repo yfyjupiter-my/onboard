@@ -284,6 +284,12 @@ class TopbarProgressTests(TestCase):
         self.assertNotContains(resp, "All done")
         self.assertContains(resp, 'aria-label="Log out"')
         self.assertContains(resp, f'action="{reverse("logout")}"')
+        # T9.9: no brand in the bar; profile on the left, then progress, then Log out.
+        self.assertNotContains(resp, 'class="brand"')
+        self.assertNotContains(resp, 'class="word"')
+        html = resp.content.decode()
+        self.assertLess(html.index('class="me"'), html.index('class="chip"'))
+        self.assertLess(html.index('class="chip"'), html.index('aria-label="Log out"'))
         # T6.8: congratulations popup only once every active material is complete.
         JoinerProgress.objects.create(user=user, material=Material.objects.get(title="B"),
                                       status=JoinerProgress.COMPLETED)
@@ -328,6 +334,16 @@ class ChecklistChapterTests(TestCase):
         chapters = self.client.get(reverse("home")).context["chapters"]
         self.assertEqual([(c["number"], [r[0] for r in c["rows"]], c["done"]) for c in chapters],
                          [(1, [info], 0), (2, [sec], 1)])
+        # T9.7: banner title is outside the item cards; each item is a row card with a status label.
+        resp = self.client.get(reverse("home"))
+        self.assertContains(resp, '<div class="card cl-banner">', html=False)
+        self.assertContains(resp, '<ul class="cl-legend" aria-label="Status key">', html=False)
+        self.assertContains(resp, f'<a href="{reverse("material", args=[sec.pk])}" class="tile cl-row type-link is-done">', html=False)
+        self.assertContains(resp, f'<a href="{reverse("material", args=[info.pk])}" class="tile cl-row type-link">', html=False)
+        self.assertContains(resp, '<span class="tag done">1 / 1 done</span>', html=False)
+        self.assertContains(resp, '<span class="tag neutral">0 / 1 done</span>', html=False)
+        self.assertContains(resp, "<span>Not started</span>", html=False)
+        self.assertContains(resp, ' style="', count=1)  # SEC-068a: only the top bar's --p is left inline
         # BUS-008: a chapter value outside CHAPTER_CHOICES must still render, not vanish.
         stray = Material.objects.create(title="Stray", type=Material.LINK, url="https://x.test", chapter=9)
         chapters = self.client.get(reverse("home")).context["chapters"]
@@ -347,6 +363,11 @@ class LockedMaterialTests(TestCase):
 
         rows = self.client.get(reverse("home")).context["chapters"][0]["rows"]
         self.assertEqual([(r[0], r[3]) for r in rows], [(intro, False), (final, True), (also_locked, True)])
+        # T9.7: a locked item is a dashed card with the lock message and no link to the material.
+        resp = self.client.get(reverse("home"))
+        self.assertContains(resp, '<div class="tile cl-row locked" aria-disabled="true">', count=2, html=False)
+        self.assertContains(resp, "Locked · complete the rest of this chapter first", count=2)
+        self.assertNotContains(resp, reverse("material", args=[final.pk]) + '"')
         # Every endpoint is gated server-side, not just hidden on the checklist.
         self.assertEqual(self.client.get(reverse("material", args=[final.pk])).status_code, 302)
         self.assertEqual(self.client.post(reverse("quiz", args=[final.pk]), {}).status_code, 302)

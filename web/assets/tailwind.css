@@ -104,22 +104,95 @@
 .tile:hover{border-color:var(--primary);box-shadow:var(--shadow);transform:translateY(-2px)}
 .tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-/* Article-preview card: cover band, kicker, headline, status footer */
-.tile.article{display:flex;flex-direction:column;overflow:hidden;padding:0;
-  border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit;background:var(--surface)}
-/* Flat tint + inline SVG — DESIGN.md §1 bans gradients, §4 bans glyph/emoji icons.
-   Type is also stated in the kicker, so colour is never the only signal. */
-.tile.article .cover{height:96px;display:grid;place-items:center;
-  color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,var(--surface))}
-.tile.article .cover svg{width:30px;height:30px}
-.tile.article.type-video .cover{color:var(--accent);
-  background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
-.tile.article .body{display:flex;flex-direction:column;gap:8px;padding:14px 16px 16px;flex:1}
-/* amber label — 11px bold uppercase only; amber is 3.1:1 so it never goes on body text */
-.tile.article .kicker{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
-.tile.article .headline{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;
-  font-size:19px;line-height:1.1;letter-spacing:-.03em;font-optical-sizing:auto}
-.tile.article .foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+/* T9.7 checklist, theme B "Banner + Row Cards". Flat tints + inline SVG only (DESIGN.md §1, §4).
+   cl- prefix: none of these names can collide with a Tailwind utility (see the T8.1 .ring fix). */
+.cl-banner{position:relative;overflow:hidden;display:grid;grid-template-columns:1fr auto;align-items:end;gap:20px 32px;
+  padding:30px 30px 28px;margin-bottom:34px;background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+.cl-banner>*{position:relative;z-index:1}
+/* decorative flat shapes, clipped by the banner (same pair as the login panel) */
+.cl-banner>i{position:absolute;z-index:0;pointer-events:none}
+.cl-banner .cl-s1{width:240px;height:240px;border-radius:50%;right:-70px;top:-110px;
+  border:2px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.cl-banner .cl-s2{width:130px;height:130px;border-radius:30px;right:200px;bottom:-80px;transform:rotate(18deg);
+  background:color-mix(in srgb,var(--primary) 12%,transparent)}
+/* amber label: 11px bold uppercase only (5.6:1 on white, DESIGN.md §2) */
+.cl-banner .kicker,.cl-sec-h .kicker,.cl-row .kicker{display:block;font-size:11px;font-weight:700;line-height:1.4;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.cl-banner .kicker{margin:0 0 12px}
+.cl-banner .title{font-size:46px}
+.cl-lede{margin:12px 0 0;max-width:44ch;color:var(--muted)}
+.cl-legend{list-style:none;margin:0;padding:12px 16px;display:grid;grid-template-columns:auto auto;gap:8px 18px;
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:13px;color:var(--muted)}
+.cl-legend li{display:flex;align-items:center;gap:8px}
+.cl-legend .mk{width:20px;height:20px}
+.cl-legend .mk svg{width:12px;height:12px}
+.cl-legend .mk.is-viewed svg{width:16px;height:16px}
+.cl-legend .mk.is-locked svg{width:10px;height:10px}
+
+/* Status mark: a different shape per state, always next to its text label (never colour alone) */
+.mk{flex:none;width:24px;height:24px;border-radius:99px;display:grid;place-items:center}
+.mk svg{width:14px;height:14px}
+.mk.is-done{background:var(--primary);color:var(--primary-ink)}
+.mk.is-viewed{border:2px solid var(--accent);color:var(--accent)}
+.mk.is-viewed svg{width:20px;height:20px}
+.mk.is-new{border:2px solid color-mix(in srgb,var(--muted) 70%,var(--line))}  /* ≥3:1 on white (WCAG 1.4.11) */
+.mk.is-locked{border:2px dashed color-mix(in srgb,var(--muted) 70%,var(--line));color:var(--muted)}
+.mk.is-locked svg{width:12px;height:12px}
+
+/* Chapter heading: on the page, no container */
+.cl-sec+.cl-sec{margin-top:34px}
+.cl-sec-h{display:flex;align-items:center;gap:14px;margin:0 0 14px}
+.cl-sec-h h2{font-size:26px;line-height:1.05;margin:0}
+.cl-sec-h .kicker{margin-bottom:6px}
+.cl-rule{flex:1;min-width:24px;height:1px;background:var(--line)}
+
+/* Row card */
+.cl-rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:12px}
+.cl-rows>li{display:flex}
+.cl-row{flex:1;display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:16px;min-height:92px;
+  padding:14px 18px 14px 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);color:inherit;text-decoration:none}
+.cl-row .ic{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;color:var(--primary);
+  background:color-mix(in srgb,var(--primary) 10%,var(--surface))}
+.cl-row .ic svg{width:26px;height:26px}
+.cl-row.type-video .ic{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.cl-row .txt{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cl-row .headline{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:19px;line-height:1.1;
+  letter-spacing:-.03em;font-optical-sizing:auto;overflow-wrap:anywhere}
+.cl-row .st{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;white-space:nowrap}
+.cl-row .st.is-done{color:var(--primary)}
+.cl-row .st.is-viewed{color:var(--accent)}
+.cl-row .st.is-new,.cl-row .st.is-locked{color:var(--muted)}
+.cl-row .go{width:18px;height:18px;color:var(--muted);transition:transform .15s,color .15s}
+a.cl-row:hover .go,a.cl-row:focus-visible .go{transform:translateX(3px);color:var(--primary)}
+.cl-row.is-done{border-color:color-mix(in srgb,var(--primary) 40%,var(--line))}
+a.cl-row:hover{border-color:var(--primary)}
+/* Locked: dashed + flat, no link. No opacity fade (keeps AA contrast, COM-006). */
+.cl-row.locked,.cl-row.locked:hover{cursor:not-allowed;background:var(--bg);box-shadow:none;transform:none;
+  border-style:dashed;border-color:color-mix(in srgb,var(--muted) 40%,var(--line))}
+.cl-row.locked .ic{color:var(--muted);background:color-mix(in srgb,var(--muted) 10%,transparent)}
+.cl-row.locked .st{white-space:normal;max-width:150px;line-height:1.35}
+.cl-empty{margin:18px 0;color:var(--muted)}
+
+/* Below 720px: one column, status moves under the title, arrow hidden (the whole card is the link) */
+@media (max-width:720px){
+  .cl-banner{grid-template-columns:1fr;padding:22px;margin-bottom:26px}
+  .cl-banner .title{font-size:36px}
+  .cl-banner .cl-s1{width:170px;height:170px;right:-70px;top:-80px}
+  .cl-banner .cl-s2{display:none}
+  .cl-legend{grid-template-columns:1fr 1fr}
+  .cl-sec+.cl-sec{margin-top:26px}
+  .cl-sec-h{gap:10px}
+  .cl-sec-h h2{flex:1;min-width:0;font-size:22px}
+  .cl-rule{display:none}
+  .cl-row{grid-template-columns:48px minmax(0,1fr);gap:6px 14px;padding:12px 14px;min-height:0}
+  .cl-row .ic{width:48px;height:48px;border-radius:12px;grid-row:span 2;align-self:start}
+  .cl-row .ic svg{width:22px;height:22px}
+  .cl-row .st{grid-column:2}
+  .cl-row .go{display:none}
+  .cl-row .headline{font-size:17px}
+  .cl-row.locked .st{max-width:none}
+}
 
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
@@ -137,7 +210,8 @@
 
 /* T9.3 top bar — theme A "Brand Band": full-bleed sticky bar filled with --primary, white type
    (white on #0f766e = 5.47:1). Negative margin = viewport edge, matching padding = content stays
-   aligned with .wrap. Focus ring is white here: amber on teal is ~1.3:1. */
+   aligned with .wrap. Focus ring is white here: amber on teal is ~1.3:1.
+   T9.9: no brand. Profile (avatar + name + email, not a link) on the left, Log out on the right. */
 .topbar{
   position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;
   margin:-18px calc(50% - 50vw) 18px;padding:12px calc(50vw - 50%);
@@ -145,16 +219,15 @@
 }
 .topbar .spacer{flex:1}
 .topbar :focus-visible{outline:2px solid #fff;outline-offset:2px}
-.topbar .brand{text-decoration:none;color:inherit;font-size:17px;letter-spacing:-.01em;border-radius:10px}
-.topbar .mark{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
-  background:#fff;color:var(--primary)}
-.topbar .mark svg{width:16px;height:16px}
 /* T9.5 progress, style B "Edge Rail + Chip": both read --p (0–1) from the <header>.
    Rail: 4px full-bleed strip on the bar's bottom edge, white fill on a darker tint.
    Chip: white, centred, straddling that edge; --primary on --surface = 5.47:1. The ring is
    decorative (aria-hidden) — the text carries the value. The chip overhangs the bar by 16px,
    so the bar's bottom margin and scroll-padding-top grow by the same amount. */
-.topbar:has(.chip){margin-bottom:34px}
+.topbar:has(.chip){margin-bottom:34px;
+  /* T9.9 follow-up: the bottom 4px is the rail, so the visible teal is 0–56px. 10/14px padding puts the
+     36px row's centre at 28px (the teal's middle) instead of 30px. Bar height unchanged (60px). */
+  padding-top:10px;padding-bottom:14px}
 .topbar .rail{position:absolute;left:0;right:0;bottom:0;height:4px;overflow:hidden;
   background:color-mix(in srgb,#000 22%,transparent)}
 .topbar .rail i{display:block;height:100%;background:#fff;transform-origin:left;
@@ -173,17 +246,20 @@
 .topbar .chip .ok{width:22px;height:22px;padding:4px;border-radius:99px;background:var(--primary);color:#fff}
 .topbar .short{display:none}
 /* T6.19: initials avatar + name + email */
-/* COM-043a: never narrower than the avatar. T9.5: and never wider than reaches the centre chip's
-   column (chip ≤ ~170px wide + Log out 103 + gaps), else the chip's top half runs under the avatar
-   at 721–960px with a long name. */
-.topbar .me{display:flex;align-items:center;gap:10px;min-width:36px;max-width:min(260px,calc(50vw - 240px))}
+/* COM-043a: never narrower than the avatar. T9.5/T9.9: and never wide enough to reach the centre
+   chip (half its width ~85px + the bar's 18px edge padding + a gap), else the chip's top half runs
+   under the name at tablet widths. On the left, Log out no longer sits between it and the chip. */
+.topbar .me{display:flex;align-items:center;gap:10px;min-width:36px;max-width:min(260px,calc(50vw - 120px))}
 .topbar .avatar{position:relative;flex:none;width:36px;height:36px;border-radius:99px;
   display:grid;place-items:center;background:#fff;color:var(--primary);
   font-size:13px;font-weight:700;letter-spacing:.02em;line-height:1;
   box-shadow:0 0 0 2px var(--primary),0 0 0 3px rgb(255 255 255 / .5)}
 .topbar .avatar::after{content:"";position:absolute;inset:-6px;border-radius:99px;
   border:2px solid #fff;opacity:0;animation:tb-ping 1.2s .3s cubic-bezier(.2,.8,.2,1) 2}
-.topbar .ident{display:flex;flex-direction:column;line-height:1.25;min-width:0;animation:tb-rise .45s .1s both}
+/* margin-top:-3px lifts the name + email 1.5px within the centred row: Inter's line box leaves room above
+   the capitals and the email's descenders hang below, so the letters read 1.5px low against the avatar
+   (measured on the vendored font, so it's the same in every browser). */
+.topbar .ident{display:flex;flex-direction:column;line-height:1.25;min-width:0;margin-top:-3px;animation:tb-rise .45s .1s both}
 .topbar .who{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar .mail{font-size:12px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar .out{white-space:nowrap;background:transparent;color:#fff;border-color:rgb(255 255 255 / .55)}
@@ -204,11 +280,10 @@
 @keyframes tb-ping{0%{opacity:.6;transform:scale(.85)}100%{opacity:0;transform:scale(1.35)}}
 @keyframes tb-rise{from{opacity:0;transform:translateY(-6px)}}
 /* Narrow screens (COM-043a: 720px, was 560px — between 561 and ~650px the full bar squeezed the name
-   to nothing and the avatar touched Log out): wordmark hidden, chip shows "N/M"; the full count, name
+   to nothing and the avatar touched Log out): chip shows "N/M"; the full count, name
    and email stay readable by screen readers (COM-014), Log out becomes icon-only (aria-label names it). */
 @media (max-width:720px){
   .topbar{gap:10px}
-  .topbar .word{display:none}
   .topbar .short{display:inline}
   .topbar .count,.topbar .ident,.topbar .out .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .topbar .out{width:36px;padding:0}
@@ -242,11 +317,11 @@
     color-mix(in srgb,var(--accent) 45%,transparent),
     color-mix(in srgb,var(--accent) 16%,transparent) 42%,transparent 72%)}
 body.spot-on #spot{opacity:1}
-/* No opacity fade: keeps AA contrast (COM-006); lock icon + tag text carry the state. */
-.tile.locked{cursor:not-allowed}
-.tile.locked .cover{color:var(--muted)}
-.tile.locked:hover{border-color:var(--line);box-shadow:none;transform:none}
 #congrats{max-width:min(380px,calc(100% - 32px));text-align:center;color:var(--text);margin:auto}
+#congrats .cg-emoji{font-size:48px;line-height:1}
+#congrats h2{font-size:28px;margin:12px 0 6px}
+#congrats p{margin:0;color:var(--muted)}
+#congrats .btn{width:100%;margin-top:18px}
 #congrats::backdrop{background:rgba(37,32,27,.45)}
 @media (hover:none),(prefers-reduced-motion:reduce){#spot{display:none}}
 

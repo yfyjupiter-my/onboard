@@ -1,7 +1,15 @@
-<header class="topbar"{% if topbar %} style="--p:{{ topbar.ratio|stringformat:'.3f' }}"{% endif %}>{# T9.3 "Brand Band" teal bar; T9.5 progress = edge rail + centre chip (both read --p) #}
-  <a class="brand" href="{% url 'home' %}"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="word">Onboard</span></a>
+<header class="topbar"{% if topbar %} style="--p:{{ topbar.ratio|stringformat:'.3f' }}"{% endif %}>{# T9.3 "Brand Band" teal bar; T9.5 progress = edge rail + centre chip (both read --p); T9.9 no brand, profile left (not a link), Log out right #}
+  {% with u=request.user %}{# T6.19: initials avatar + name + email; all values autoescaped #}
+  <span class="me">
+    <span class="avatar" aria-hidden="true">{% if u.first_name and u.last_name %}{{ u.first_name|slice:":1"|upper }}{{ u.last_name|slice:":1"|upper }}{% elif u.first_name or u.last_name %}{{ u.first_name|default:u.last_name|slice:":2"|upper }}{% else %}{{ u.get_username|slice:":2"|upper }}{% endif %}</span>
+    <span class="ident">
+      <span class="who">{{ u.get_full_name|default:u.get_username }}</span>
+      {% if u.email %}<span class="mail">{{ u.email }}</span>{% endif %}
+    </span>
+  </span>
+  {% endwith %}
   <span class="spacer"></span>
-  {% if topbar %}{# T9.5: rail + chip are absolutely placed on the bar's bottom edge, kept where the old pill was so the reading order is unchanged #}
+  {% if topbar %}{# T9.5: rail + chip are absolutely placed on the bar's bottom edge, kept between profile and Log out so it reads name → progress → Log out #}
   <span class="rail" aria-hidden="true"><i></i></span>
   <span class="chip">
     {% if topbar.total and topbar.done == topbar.total %}
@@ -13,15 +21,6 @@
     {% endif %}
   </span>
   {% endif %}
-  {% with u=request.user %}{# T6.19: initials avatar + name + email; all values autoescaped #}
-  <span class="me">
-    <span class="avatar" aria-hidden="true">{% if u.first_name and u.last_name %}{{ u.first_name|slice:":1"|upper }}{{ u.last_name|slice:":1"|upper }}{% elif u.first_name or u.last_name %}{{ u.first_name|default:u.last_name|slice:":2"|upper }}{% else %}{{ u.get_username|slice:":2"|upper }}{% endif %}</span>
-    <span class="ident">
-      <span class="who">{{ u.get_full_name|default:u.get_username }}</span>
-      {% if u.email %}<span class="mail">{{ u.email }}</span>{% endif %}
-    </span>
-  </span>
-  {% endwith %}
   <form method="post" action="{% url 'logout' %}" class="m-0">
     {% csrf_token %}
     <button class="btn sm out" type="submit" aria-label="Log out">

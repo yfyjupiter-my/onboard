@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checklist — B · Banner + Row Cards · Onboard playground</title>
+<style>
+/* Playground only, not shipped. Warm Welcome tokens (DESIGN.md) + the live T9.3/T9.5 top bar.
+   Only the checklist body changes between A / B / C. Fonts are the vendored local files; no CDN. */
+@font-face{font-family:Inter;src:url(../web/static/fonts/inter.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Bricolage Grotesque";src:url(../web/static/fonts/bricolage.woff2) format("woff2");font-weight:200 800;font-display:swap}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:400 16px/1.6 Inter,system-ui,sans-serif;background:#e9e6e1;color:#25201b}
+
+/* ---------- playground chrome ---------- */
+.pg{position:sticky;top:0;z-index:100;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;
+  padding:12px 18px;background:#fff;border-bottom:1px solid #ddd6cb}
+.pg .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pg .lbl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6f6457}
+.pg button,.pg a{display:inline-flex;align-items:center;height:36px;padding:0 12px;border-radius:10px;border:1px solid #ddd6cb;
+  background:#fff;font:600 13px Inter,system-ui,sans-serif;color:#25201b;cursor:pointer;text-decoration:none}
+.pg button[aria-pressed="true"],.pg a[aria-current="page"]{background:#25201b;color:#fff;border-color:#25201b}
+.pg button:focus-visible,.pg a:focus-visible{outline:2px solid #a84e08;outline-offset:2px}
+.note{max-width:1100px;margin:16px auto 0;padding:0 18px;font-size:14px;color:#4b4339}
+.note h2{font:800 22px/1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.03em;margin:0 0 6px}
+.note ul{margin:6px 0 0;padding-left:18px}
+.stage{display:flex;justify-content:center;padding:18px}
+.frame{container-type:inline-size;position:relative;width:100%;max-width:1100px;height:760px;
+  overflow:hidden;border-radius:14px;box-shadow:0 1px 0 #ddd6cb,0 10px 30px rgba(0,0,0,.08);transition:max-width .2s}
+.frame.mobile{max-width:390px;height:800px}
+.scroller{height:100%;overflow-y:auto;background:var(--bg);color:var(--text);scroll-padding-top:96px;scroll-behavior:smooth}
+
+/* ---------- Warm Welcome tokens (DESIGN.md §1, §3) ---------- */
+.frame{--bg:#fbf7f0;--surface:#fff;--text:#25201b;--muted:#6f6457;--primary:#0f766e;--primary-ink:#fff;
+  --accent:#a84e08;--line:#ece3d6;--ok:#0f766e;--radius:16px;--shadow:0 2px 6px rgba(120,90,40,.08)}
+
+/* ---------- shared components (from web/assets/tailwind.css) ---------- */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.title{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;letter-spacing:-.04em;
+  line-height:.95;margin:0;font-optical-sizing:auto;text-wrap:balance}
+.title em{font-style:normal;font-weight:500;color:var(--primary)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
+.kicker{font-size:11px;font-weight:700;line-height:1.4;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.headline{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:19px;line-height:1.1;
+  letter-spacing:-.03em;font-optical-sizing:auto;overflow-wrap:anywhere}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;line-height:1.6;
+  padding:2px 10px;border-radius:99px;border:1px solid;white-space:nowrap}
+.tag.done{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.tag.todo{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.tag.neutral{color:var(--muted);background:color-mix(in srgb,var(--muted) 12%,transparent);border-color:color-mix(in srgb,var(--muted) 45%,transparent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 12px;
+  border-radius:10px;font:600 14px Inter,system-ui,sans-serif;border:1px solid var(--line);background:transparent;
+  color:var(--text);cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+.btn svg{width:16px;height:16px}
+a.tile,.tile{transition:border-color .15s,box-shadow .15s,transform .15s}
+a.tile:hover{border-color:var(--primary);transform:translateY(-2px)}
+a.tile:focus-visible,.frame a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tile.locked{cursor:not-allowed}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.anim{animation:rise .4s calc(var(--i,0) * 35ms) cubic-bezier(.2,.8,.2,1) backwards}
+
+/* Status mark, shared by B + C: shape differs per state, so colour is never the only signal. */
+.mk{flex:none;width:24px;height:24px;border-radius:99px;display:grid;place-items:center}
+.mk svg{width:14px;height:14px}
+.mk.completed{background:var(--primary);color:#fff}
+.mk.viewed{border:2px solid var(--accent);color:var(--accent)}
+.mk.viewed svg{width:20px;height:20px}
+.mk.none{border:2px solid color-mix(in srgb,var(--muted) 55%,var(--line))}
+.mk.locked{border:2px dashed color-mix(in srgb,var(--muted) 70%,var(--line));color:var(--muted)}
+.mk.locked svg{width:12px;height:12px}
+
+/* ---------- live Brand Band bar (T9.3) + Edge Rail chip (T9.5) ---------- */
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:12px 18px;
+  background:var(--primary);color:#fff}
+.topbar .spacer{flex:1}
+.topbar :focus-visible{outline:2px solid #fff;outline-offset:2px}
+.topbar .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;letter-spacing:-.01em;
+  text-decoration:none;color:inherit;border-radius:10px}
+.topbar .mark{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:#fff;color:var(--primary)}
+.topbar .mark svg{width:16px;height:16px}
+.topbar .me{display:flex;align-items:center;gap:10px;min-width:36px;max-width:min(260px,calc(50cqw - 240px))}
+.topbar .avatar{flex:none;width:36px;height:36px;border-radius:99px;display:grid;place-items:center;
+  background:#fff;color:var(--primary);font-size:13px;font-weight:700;letter-spacing:.02em;line-height:1;
+  box-shadow:0 0 0 2px var(--primary),0 0 0 3px rgb(255 255 255 / .5)}
+.topbar .ident{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.topbar .who{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .mail{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .out{background:transparent;color:#fff;border-color:rgb(255 255 255 / .55)}
+.topbar .rail{position:absolute;left:0;right:0;bottom:0;height:4px;overflow:hidden;background:color-mix(in srgb,#000 22%,transparent)}
+.topbar .rail i{display:block;height:100%;background:#fff;transform-origin:left;transform:scaleX(var(--p,0))}
+.topbar .chip{position:absolute;top:100%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;
+  height:32px;padding:0 14px 0 6px;border-radius:99px;background:var(--surface);color:var(--primary);
+  border:1px solid var(--line);box-shadow:var(--shadow);font-size:13px;font-weight:600;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.topbar .mini{width:22px;height:22px;transform:rotate(-90deg)}
+.topbar .mini circle{fill:none;stroke-width:3.5}
+.topbar .mini .trk{stroke:var(--line)}
+.topbar .mini .arc{stroke:var(--primary);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:calc(100 * (1 - var(--p,0)))}
+.topbar .chip .ok{width:22px;height:22px;padding:4px;border-radius:99px;background:var(--primary);color:#fff}
+.topbar .short{display:none}
+@container (max-width:720px){
+  .topbar{gap:10px}
+  .topbar .word{display:none}
+  .topbar .short{display:inline}
+  .topbar .count,.topbar .ident,.topbar .out .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .topbar .out{width:36px;padding:0}
+}
+
+/* =========================================================================================
+   B · BANNER + ROW CARDS
+   ========================================================================================= */
+.page{max-width:1036px;margin:0 auto;padding:44px 18px 40px}
+/* Banner: its own card, tinted teal like the login brand panel, flat shapes clipped by it. */
+.banner{position:relative;overflow:hidden;display:grid;grid-template-columns:1fr auto;align-items:end;gap:20px 32px;
+  padding:30px 30px 28px;margin-bottom:34px;background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+.banner>*{position:relative;z-index:1}
+.banner>i{position:absolute;z-index:0;pointer-events:none}
+.banner .s1{width:240px;height:240px;border-radius:50%;right:-70px;top:-110px;border:2px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.banner .s2{width:130px;height:130px;border-radius:30px;right:200px;bottom:-80px;transform:rotate(18deg);
+  background:color-mix(in srgb,var(--primary) 12%,transparent)}
+.banner .kicker{display:block;margin:0 0 12px}
+.banner .title{font-size:46px}
+.banner .lede{margin:12px 0 0;max-width:44ch;color:var(--muted)}
+.legend{list-style:none;margin:0;padding:12px 16px;display:grid;grid-template-columns:auto auto;gap:8px 18px;
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:13px;color:var(--muted)}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend .mk{width:20px;height:20px}
+.legend .mk svg{width:12px;height:12px}
+.legend .mk.viewed svg{width:16px;height:16px}
+.legend .mk.locked svg{width:10px;height:10px}
+
+/* Chapter heading on the paper */
+.sec{scroll-margin-top:96px}
+.sec+.sec{margin-top:34px}
+.sec-h{display:flex;align-items:center;gap:14px;margin:0 0 14px}
+.sec-h h2{font-size:26px;line-height:1.05}
+.sec-h .kicker{display:block;margin-bottom:6px}
+.sec-h .rule{flex:1;min-width:24px;height:1px;background:var(--line);align-self:center}
+
+/* Row card */
+.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:12px}
+.tile{display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:16px;min-height:92px;padding:14px 18px 14px 14px;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+  color:inherit;text-decoration:none}
+.tile .ic{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;color:var(--primary);
+  background:color-mix(in srgb,var(--primary) 10%,var(--surface))}
+.tile .ic svg{width:26px;height:26px}
+.tile.type-video .ic{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.tile .txt{display:flex;flex-direction:column;gap:6px;min-width:0}
+.tile .st{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;white-space:nowrap}
+.tile .st.completed{color:var(--primary)}
+.tile .st.viewed{color:var(--accent)}
+.tile .st.none,.tile .st.locked{color:var(--muted)}
+.tile .go{width:18px;height:18px;color:var(--muted);transition:transform .15s,color .15s}
+a.tile:hover .go,a.tile:focus-visible .go{transform:translateX(3px);color:var(--primary)}
+.tile.completed{border-color:color-mix(in srgb,var(--primary) 40%,var(--line))}
+.tile.locked{background:transparent;box-shadow:none;border-style:dashed;border-color:color-mix(in srgb,var(--muted) 40%,var(--line))}
+.tile.locked .ic{color:var(--muted);background:color-mix(in srgb,var(--muted) 10%,transparent)}
+.tile.locked .st{white-space:normal;max-width:150px;line-height:1.35}
+
+@container (max-width:720px){
+  .page{padding:40px 14px 28px}
+  .banner{grid-template-columns:1fr;padding:22px;margin-bottom:26px}
+  .banner .title{font-size:36px}
+  .banner .s1{width:170px;height:170px;right:-70px;top:-80px}
+  .banner .s2{display:none}
+  .legend{grid-template-columns:1fr 1fr}
+  .sec+.sec{margin-top:26px}
+  .sec-h{flex-wrap:wrap;gap:10px}
+  .sec-h h2{font-size:22px}
+  .sec-h .rule{display:none}
+  .sec-h .txt{flex:1;min-width:0}
+  .tile{grid-template-columns:48px 1fr;gap:6px 14px;padding:12px 14px;min-height:0}
+  .tile .ic{width:48px;height:48px;border-radius:12px;grid-row:span 2;align-self:start}
+  .tile .ic svg{width:22px;height:22px}
+  .tile .st{grid-column:2}
+  .tile .go{display:none}
+  .headline{font-size:17px}
+  .tile.locked .st{max-width:none}
+}
+/* everything decorative stops under reduced motion; the end state is shown at once */
+@media (prefers-reduced-motion:reduce){.frame *{animation:none!important;transition:none!important}.scroller{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<div class="pg" role="toolbar" aria-label="Playground controls">
+  <nav class="grp" aria-label="Variants"><span class="lbl">Theme</span><a href="checklist-a.html">A · Paper Header + Chapter Panels</a><a href="checklist-b.html" aria-current="page">B · Banner + Row Cards</a><a href="checklist-c.html">C · Side Index + Path</a></nav>
+  <div class="grp"><span class="lbl">View</span>
+    <button data-vp="desktop" aria-pressed="true">Desktop</button>
+    <button data-vp="mobile" aria-pressed="false">390px</button>
+  </div>
+  <div class="grp"><span class="lbl">Progress</span>
+    <button data-preset="fresh" aria-pressed="false">New joiner</button>
+    <button data-preset="mid" aria-pressed="true">Midway</button>
+    <button data-preset="done" aria-pressed="false">All done</button>
+  </div>
+  <div class="grp"><span class="lbl">Titles</span>
+    <button data-long="0" aria-pressed="true">Normal</button>
+    <button data-long="1" aria-pressed="false">Long</button>
+  </div>
+</div>
+
+<div class="note"><h2>B · Banner + Row Cards</h2>The title gets its own banner card with a light teal tint and the same flat shapes as the login panel. Below it, there are no chapter containers. Each item is a standalone card, a wide row with an icon, the text, and a status mark.<ul><li>The banner also holds a small status key (Completed / In progress / Not started / Locked), so the marks on each card are explained once.</li><li>Chapter headings sit on the paper with a hairline rule and a done tag. The page reads as a list of cards grouped under headings, not boxes inside a box.</li><li>The status mark changes shape for each state (filled check, half disc, empty ring, dashed lock) and always has its text label. Finished cards get a teal border. Locked cards are dashed and flat. Two columns on desktop, one at 390px.</li></ul></div>
+
+<div class="stage"><div class="frame" id="frame"><div class="scroller" id="scroller"></div></div></div>
+
+<script>
+function tileB(r, i){
+  const state = r.isLocked ? 'locked' : r.status;
+  const label = r.isLocked ? LOCK_MSG : STATUS[r.status][1];
+  const inner = `<span class="ic">${r.isLocked ? I.lock : typeIcon(r.type)}</span>
+    <span class="txt"><span class="kicker">${kickerText(r)}</span><span class="headline">${esc(r.title)}</span></span>
+    <span class="st ${state}">${mark(r)}<span>${label}</span>${r.isLocked ? '' : I.arrow.replace('<svg', '<svg class="go"')}</span>`;
+  return r.isLocked
+    ? `<div class="tile locked anim" style="--i:${i}" aria-disabled="true">${inner}</div>`
+    : `<a href="#" class="tile anim type-${r.type} ${r.status}" style="--i:${i}">${inner}</a>`;
+}
+function page(chapters){
+  let i = 0;
+  const key = [['completed', 'Completed'], ['viewed', 'In progress'], ['none', 'Not started'], ['locked', 'Locked']]
+    .map(([s, l]) => `<li>${mark({status:s, isLocked:s === 'locked'})}${l}</li>`).join('');
+  const secs = chapters.map(c => `<section class="sec" id="ch${c.number}" aria-labelledby="ch${c.number}-t">
+      <div class="sec-h"><div class="txt"><h2 id="ch${c.number}-t" class="title"><span class="kicker">Chapter ${c.number}</span>${esc(c.name)}</h2></div>
+        <span class="rule" aria-hidden="true"></span>
+        <span class="tag ${c.done === c.total ? 'done' : 'neutral'}">${c.done} / ${c.total} done</span></div>
+      <div class="rows">${c.rows.map(r => tileB(r, i++)).join('')}</div></section>`).join('');
+  return `<main class="page">
+    <header class="card banner"><i class="s1"></i><i class="s2"></i>
+      <div><span class="kicker">New joiner onboarding</span>
+        <h1 class="title">Your onboarding <em>checklist</em></h1>
+        <p class="lede">Work through each item. Some end with a short quiz.</p></div>
+      <ul class="legend" aria-label="Status key">${key}</ul></header>
+    ${secs}</main>`;
+}
+
+// Shared playground model. Mirrors views.checklist(): chapters -> rows of (material, progress, has_quiz, locked).
+const I = {
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  out:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
+  pdf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
+  video:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg>',
+  image:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>',
+  link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  half:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
+  arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+};
+const TYPE = {pdf:'PDF', video:'Video', image:'Image', link:'Link'};
+const BASE = [
+  {number:1, name:'Internal information', long:'Internal information, company structure and day-to-day policies', items:[
+    {type:'pdf', title:'Employee handbook'},
+    {type:'video', title:'Welcome from the CEO'},
+    {type:'link', title:'Org chart'},
+    {type:'image', title:'Office floor plan'},
+    {type:'pdf', title:'Leave and benefits policy', quiz:true, locked:true}]},
+  {number:2, name:'Security awareness', long:'Security awareness', items:[
+    {type:'video', title:'Phishing basics', quiz:true},
+    {type:'pdf', title:'IT acceptable use', long:'Information security, acceptable use and confidentiality obligations for all new employees (2026 edition)'},
+    {type:'pdf', title:'Passwords and MFA', quiz:true},
+    {type:'link', title:'Data protection sign-off', quiz:true, locked:true}]}
+];
+// c = completed, v = viewed (in progress), - = not started; one string per chapter.
+const PRESET = {fresh:['-----', '----'], mid:['cccv-', 'c---'], done:['ccccc', 'cccc']};
+const STATUS = {completed:['done', 'Completed'], viewed:['todo', 'In progress'], none:['neutral', 'Not started']};
+const LOCK_MSG = 'Locked · complete the rest of this chapter first';
+const USER = {first:'Alex', last:'Tan', email:'alex.tan@example.com'};
+const st = {preset:'mid', long:false};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const typeIcon = t => I[t] || I.pdf;
+const kickerText = m => TYPE[m.type] + (m.quiz ? ' · Quiz' : '');
+
+function model(){
+  return BASE.map((ch, ci) => {
+    const codes = PRESET[st.preset][ci];
+    const rows = ch.items.map((m, i) => ({...m, title: st.long && m.long ? m.long : m.title,
+      status: {c:'completed', v:'viewed'}[codes[i]] || 'none'}));
+    // BUS-029 lock rule: a locked material waits on every unlocked, unfinished material in its chapter.
+    const blocked = rows.some(r => !r.locked && r.status !== 'completed');
+    rows.forEach(r => { r.isLocked = !!r.locked && r.status !== 'completed' && blocked; });
+    const done = rows.filter(r => r.status === 'completed').length;
+    return {number:ch.number, name: st.long ? ch.long : ch.name, rows, done, total:rows.length};
+  });
+}
+// Status mark (B, C). Decorative: the visible / sr text beside it carries the state.
+function mark(r){
+  if (r.isLocked) return `<span class="mk locked" aria-hidden="true">${I.lock}</span>`;
+  return `<span class="mk ${r.status}" aria-hidden="true">${r.status === 'completed' ? I.check : r.status === 'viewed' ? I.half : ''}</span>`;
+}
+const statusTag = r => r.isLocked ? `<span class="tag neutral">${LOCK_MSG}</span>`
+  : `<span class="tag ${STATUS[r.status][0]}">${STATUS[r.status][1]}</span>`;
+
+function bar(done, total){
+  const p = (done / total).toFixed(3), all = done === total;
+  return `<header class="topbar" style="--p:${p}">
+    <a class="brand" href="#"><span class="mark" aria-hidden="true">${I.check}</span><span class="word">Onboard</span></a>
+    <span class="spacer"></span>
+    <span class="rail" aria-hidden="true"><i></i></span>
+    <span class="chip">${all ? I.check.replace('<svg', '<svg class="ok"') + `<span>All done<span class="sr-only"> · ${done} of ${total} complete</span></span>`
+      : `<svg class="mini" viewBox="0 0 22 22" aria-hidden="true"><circle class="trk" cx="11" cy="11" r="9"/><circle class="arc" cx="11" cy="11" r="9" pathLength="100"/></svg>
+         <span class="count">${done} of ${total} complete</span><span class="short" aria-hidden="true">${done}/${total}</span>`}</span>
+    <span class="me"><span class="avatar" aria-hidden="true">AT</span>
+      <span class="ident"><span class="who">${esc(USER.first + ' ' + USER.last)}</span><span class="mail">${esc(USER.email)}</span></span></span>
+    <form method="post" action="#" style="margin:0" onsubmit="return false">
+      <button class="btn out" type="submit" aria-label="Log out">${I.out}<span class="lbl">Log out</span></button></form>
+  </header>`;
+}
+function render(){
+  const chapters = model();
+  const done = chapters.reduce((a, c) => a + c.done, 0), total = chapters.reduce((a, c) => a + c.total, 0);
+  document.getElementById('scroller').innerHTML = bar(done, total) + page(chapters);
+}
+const press = (sel, on) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', b === on));
+document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { press('[data-preset]', b); st.preset = b.dataset.preset; render(); });
+document.querySelectorAll('[data-long]').forEach(b => b.onclick = () => { press('[data-long]', b); st.long = b.dataset.long === '1'; render(); });
+document.querySelectorAll('[data-vp]').forEach(b => b.onclick = () => { press('[data-vp]', b); document.getElementById('frame').classList.toggle('mobile', b.dataset.vp === 'mobile'); });
+// In-frame anchor links (A, C) scroll the frame, not the window.
+document.getElementById('scroller').addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#ch"]'); if (!a) return;
+  e.preventDefault(); document.getElementById(a.getAttribute('href').slice(1))?.scrollIntoView({block:'start'});
+});
+render();
+</script>
+</body>
+</html>

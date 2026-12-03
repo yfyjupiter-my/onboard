@@ -660,3 +660,31 @@ Verdict: ⚠️ Pending
 Action Needed: **SEC-068a**: `_topbar.html` still has exactly 1 inline `style=""`. The `--p` custom property moved from the pill fill span to `<header>`, where the rail and the ring both inherit it. No change in count. Still blocks `style-src 'self'` together with the other screens.
 
 Gate: **PASS**. Open: SEC-068a (carry-forward).
+
+## T9.8 audit gate — checklist theme B "Banner + Row Cards" (T9.7, 2026-12-03)
+
+SEC-079: template output
+Verdict: ✅ Correct
+Action Needed: None. `material.title`, `chapter.name` and `get_type_display` are autoescaped (no `|safe`, no `autoescape off`). Links come from `{% url 'material' material.id %}` (integer pk). The class names come from `material.type`, which is a model choice. Locked items render no link, and the server-side gate (T6.5, `LockedMaterialTests`) is unchanged; the test now also asserts that a locked material's URL is not on the page.
+
+SEC-080: no new surface
+Verdict: ✅ Correct
+Action Needed: None. Template + CSS only. No view, model, form, URL, JS or request changes. `checklist.js` is untouched (congrats `<dialog>` keeps its id and `data-key`). No external resources. CSP unchanged.
+
+SEC-081: SEC-068a progress
+Verdict: ⚠️ Pending
+Action Needed: **SEC-068a**: `checklist.html` goes from 12 inline `style=""` attributes to 0 (congrats dialog styles moved to `#congrats` rules). A test asserts that the rendered checklist has exactly 1 inline style: the top bar's `--p`. Still left: material 10, result 10, quiz 7, `_topbar` 1.
+
+Gate: **PASS**. Open: SEC-068a (carry-forward).
+
+## T9.10 audit gate — top bar: brand removed, profile on the left (T9.9, 2026-12-03)
+
+SEC-082: template output
+Verdict: ✅ Correct
+Action Needed: None. Only the order of existing markup changed. Name, email and initials are still autoescaped (the T6.19 `<script>` test passes). The removed brand link was a static `{% url 'home' %}`. Log out is still a POST form with `{% csrf_token %}` (test asserts the action, `aria-label` and order). The verification renders used in-memory user overrides only, with no login, session or `last_login` writes.
+
+SEC-083: no new surface; SEC-068a
+Verdict: ⚠️ Pending
+Action Needed: None for T9.9: template + CSS only, dead `.topbar .brand/.mark/.word` CSS removed, no JS, view, URL or external resource changes, CSP unchanged. **SEC-068a** carry-forward: `_topbar.html` still has 1 inline style (`--p`). Material, result and quiz pages remain.
+
+Gate: **PASS**. Open: SEC-068a (carry-forward).
