@@ -5,7 +5,10 @@
 // Markup contract (material.html):
 //   [data-gate="pdf|frame|image|video"]  the viewer element; state kept in data-reviewed / data-failed
 //   #mc-hint   hint/dots — hidden once reviewed or failed
-//   #mc-btn    Mark complete — server renders it disabled; enabled once reviewed
+//   #mc-ready  T9.11 dock: "Reviewed · ready" — shown once reviewed (and not failed)
+//   #mc-failed T9.11 dock: "File unavailable" — shown once failed (not an alert; the viewer announces it)
+//   #mc-btn    Mark complete — server renders it disabled; enabled once reviewed, never after a failure;
+//              aria-describedby follows whichever message is visible
 //   #img-failed  alert shown when an image fails (the image is hidden instead)
 (function () {
   'use strict';
@@ -24,10 +27,17 @@
     var reviewed = el.dataset.reviewed === '1';
     var failed = el.dataset.failed === '1';
     var hint = document.getElementById('mc-hint');
+    var ready = document.getElementById('mc-ready');
+    var failMsg = document.getElementById('mc-failed');
     var btn = document.getElementById('mc-btn');
     var alertEl = document.getElementById('img-failed');
     if (hint) hint.hidden = reviewed || failed;
-    if (btn) btn.disabled = !reviewed;
+    if (ready) ready.hidden = !reviewed || failed;
+    if (failMsg) failMsg.hidden = !failed;
+    if (btn) {
+      btn.disabled = !reviewed || failed;
+      btn.setAttribute('aria-describedby', failed ? 'mc-failed' : reviewed ? 'mc-ready' : 'mc-hint');
+    }
     if (alertEl) alertEl.hidden = !failed;
     if (failed && el.dataset.gate === 'image') el.hidden = true;
   }
@@ -86,6 +96,7 @@
           ? 'This file is unavailable. Please contact HR.'
           : "This file can't be displayed. Please contact HR.";
         container.setAttribute('role', 'alert');
+        mark(container, 'failed');  // T9.11: the dock says so too, and Mark complete stays disabled
       });
   }
 

@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Material page — C · Focus Reader + Stepper · Onboard playground</title>
+<style>
+/* Playground only, not shipped. Warm Welcome tokens (DESIGN.md) + the live T9.9 top bar.
+   Only the material page body changes between A / B / C. Fonts are the vendored local files; no CDN. */
+@font-face{font-family:Inter;src:url(../web/static/fonts/inter.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Bricolage Grotesque";src:url(../web/static/fonts/bricolage.woff2) format("woff2");font-weight:200 800;font-display:swap}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:400 16px/1.6 Inter,system-ui,sans-serif;background:#e9e6e1;color:#25201b}
+
+/* ---------- playground chrome ---------- */
+.pg{position:sticky;top:0;z-index:100;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;
+  padding:12px 18px;background:#fff;border-bottom:1px solid #ddd6cb}
+.pg .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pg .lbl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6f6457}
+.pg button,.pg a{display:inline-flex;align-items:center;height:36px;padding:0 12px;border-radius:10px;border:1px solid #ddd6cb;
+  background:#fff;font:600 13px Inter,system-ui,sans-serif;color:#25201b;cursor:pointer;text-decoration:none}
+.pg button[aria-pressed="true"],.pg a[aria-current="page"]{background:#25201b;color:#fff;border-color:#25201b}
+.pg button:disabled{opacity:.4;cursor:not-allowed}
+.pg button:focus-visible,.pg a:focus-visible{outline:2px solid #a84e08;outline-offset:2px}
+.note{max-width:1100px;margin:16px auto 0;padding:0 18px;font-size:14px;color:#4b4339}
+.note h2{font:800 22px/1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.03em;margin:0 0 6px}
+.note ul{margin:6px 0 0;padding-left:18px}
+.stage{display:flex;justify-content:center;padding:18px}
+.frame{container-type:inline-size;position:relative;width:100%;max-width:1100px;height:800px;
+  overflow:hidden;border-radius:14px;box-shadow:0 1px 0 #ddd6cb,0 10px 30px rgba(0,0,0,.08);transition:max-width .2s}
+.frame.mobile{max-width:390px;height:820px}
+.scroller{height:100%;overflow-y:auto;background:var(--bg);color:var(--text);scroll-padding-top:96px}
+
+/* ---------- Warm Welcome tokens (DESIGN.md §1, §3) ---------- */
+.frame{--bg:#fbf7f0;--surface:#fff;--text:#25201b;--muted:#6f6457;--primary:#0f766e;--primary-ink:#fff;
+  --accent:#a84e08;--line:#ece3d6;--ok:#0f766e;--radius:16px;--shadow:0 2px 6px rgba(120,90,40,.08)}
+
+/* ---------- shared components (from web/assets/tailwind.css) ---------- */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.title{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;letter-spacing:-.04em;
+  line-height:.95;margin:0;font-optical-sizing:auto;text-wrap:balance;overflow-wrap:anywhere}
+.title em{font-style:normal;font-weight:500;color:var(--primary)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
+.kicker{font-size:11px;font-weight:700;line-height:1.4;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.headline{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:19px;line-height:1.1;
+  letter-spacing:-.03em;font-optical-sizing:auto;overflow-wrap:anywhere;margin:0}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;line-height:1.6;
+  padding:2px 10px;border-radius:99px;border:1px solid;white-space:nowrap}
+.tag svg{width:12px;height:12px}
+.tag.done{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.tag.todo{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.tag.neutral{color:var(--muted);background:color-mix(in srgb,var(--muted) 12%,transparent);border-color:color-mix(in srgb,var(--muted) 45%,transparent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;
+  border-radius:10px;font:600 15px Inter,system-ui,sans-serif;border:1px solid var(--line);background:transparent;
+  color:var(--text);cursor:pointer;white-space:nowrap;text-decoration:none;transition:background .15s,border-color .15s,filter .15s}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.sm{height:36px;padding:0 12px;font-size:14px}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+.btn:disabled{opacity:.5;cursor:not-allowed;filter:none}
+.btn .go{transition:transform .15s}
+.btn:hover .go,.btn:focus-visible .go{transform:translateX(3px)}
+.frame a:focus-visible,.frame button:focus-visible,.frame [tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.anim{animation:rise .4s calc(var(--i,0) * 50ms) cubic-bezier(.2,.8,.2,1) backwards}
+
+/* status mark (same shapes as the live checklist, T9.7) */
+.mk{flex:none;width:24px;height:24px;border-radius:99px;display:grid;place-items:center}
+.mk svg{width:14px;height:14px}
+.mk.completed{background:var(--primary);color:#fff}
+.mk.viewed{border:2px solid var(--accent);color:var(--accent)}
+.mk.viewed svg{width:20px;height:20px}
+.mk.none{border:2px solid color-mix(in srgb,var(--muted) 55%,var(--line))}
+.mk.error{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);border:2px solid var(--accent)}
+.mk.error svg{width:12px;height:12px}
+
+/* loading dots (live .mc-dots) */
+.mc-dots{display:inline-flex;gap:5px;align-items:center;height:20px}
+.mc-dots svg{width:8px;height:8px;fill:var(--primary);opacity:.35;animation:mc-bob 1s ease-in-out infinite}
+.mc-dots svg:nth-child(2){animation-delay:.15s}
+.mc-dots svg:nth-child(3){animation-delay:.3s}
+@keyframes mc-bob{40%{transform:translateY(-5px);opacity:1}}
+
+/* ---------- live top bar: T9.9 (profile left, no brand) + T9.5 edge rail + chip ---------- */
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:10px 18px 14px;margin-bottom:34px;
+  background:var(--primary);color:#fff}
+.topbar .spacer{flex:1}
+.topbar :focus-visible{outline:2px solid #fff!important;outline-offset:2px}
+.topbar .me{display:flex;align-items:center;gap:10px;min-width:36px;max-width:min(260px,calc(50cqw - 120px))}
+.topbar .avatar{flex:none;width:36px;height:36px;border-radius:99px;display:grid;place-items:center;
+  background:#fff;color:var(--primary);font-size:13px;font-weight:700;letter-spacing:.02em;line-height:1;
+  box-shadow:0 0 0 2px var(--primary),0 0 0 3px rgb(255 255 255 / .5)}
+.topbar .ident{display:flex;flex-direction:column;line-height:1.25;min-width:0;margin-top:-3px}
+.topbar .who{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .mail{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .out{height:36px;padding:0 12px;font-size:14px;background:transparent;color:#fff;border-color:rgb(255 255 255 / .55)}
+.topbar .rail{position:absolute;left:0;right:0;bottom:0;height:4px;overflow:hidden;background:color-mix(in srgb,#000 22%,transparent)}
+.topbar .rail i{display:block;height:100%;background:#fff;transform-origin:left;transform:scaleX(var(--p,0))}
+.topbar .chip{position:absolute;top:100%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;
+  height:32px;padding:0 14px 0 6px;border-radius:99px;background:var(--surface);color:var(--primary);
+  border:1px solid var(--line);box-shadow:var(--shadow);font-size:13px;font-weight:600;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.topbar .mini{width:22px;height:22px;transform:rotate(-90deg)}
+.topbar .mini circle{fill:none;stroke-width:3.5}
+.topbar .mini .trk{stroke:var(--line)}
+.topbar .mini .arc{stroke:var(--primary);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:calc(100 * (1 - var(--p,0)))}
+.topbar .short{display:none}
+@container (max-width:720px){
+  .topbar{gap:10px}
+  .topbar .short{display:inline}
+  .topbar .count,.topbar .ident,.topbar .out .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .topbar .out{width:36px;padding:0}
+}
+
+/* ---------- viewer placeholders (stand-ins for PDF.js canvases / <video> / <iframe> / <img>) ---------- */
+.v{position:relative;width:100%;border-radius:12px;overflow:hidden}
+.v-pdf{height:var(--vh,460px);overflow:auto;background:var(--surface);border:1px solid var(--line);padding:12px}
+.v-pdf .sheet{display:block;width:100%;max-width:560px;aspect-ratio:1/1.32;margin:0 auto 12px;padding:9% 10%;background:#fff;
+  border:1px solid var(--line);box-shadow:0 1px 3px rgba(120,90,40,.08)}
+.v-pdf .sheet b{display:block;height:14px;width:55%;margin-bottom:22px;border-radius:3px;background:#d6cec2}
+.v-pdf .sheet i{display:block;height:7px;margin-bottom:11px;border-radius:3px;background:#ebe5db}
+.v-pdf .sheet i:nth-child(4n){width:82%}
+.v-pdf .sheet i:nth-child(7n){width:64%;margin-bottom:24px}
+.v-pdf .sheet:last-child{margin-bottom:0}
+.v-video{aspect-ratio:16/9;max-height:var(--vh,460px);background:#000;display:grid;place-items:center;color:#fff}
+.v-video .play{width:72px;height:72px;border-radius:99px;display:grid;place-items:center;background:rgb(255 255 255 / .14);border:2px solid rgb(255 255 255 / .7);color:#fff;padding:0;cursor:pointer}
+.v-video .play svg{width:30px;height:30px;margin-left:4px}
+.v-video .ctl{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:10px 14px;font-size:12px;
+  background:rgb(0 0 0 / .55)}
+.v-video .ctl .bar{flex:1;height:4px;border-radius:99px;background:rgb(255 255 255 / .3);overflow:hidden}
+.v-video .ctl .bar i{display:block;height:100%;width:var(--vp,0%);background:#fff}
+.v-link{height:var(--vh,460px);background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column}
+.v-link .site{flex:1;padding:24px;display:flex;flex-direction:column;align-items:center;gap:18px;background:#f7f8fa}
+.v-link .site b{width:40%;height:14px;border-radius:3px;background:#cfd4dc}
+.v-link .org{display:flex;flex-direction:column;align-items:center;gap:16px;width:100%}
+.v-link .org div{display:flex;gap:12px;justify-content:center;width:100%}
+.v-link .org span{width:min(120px,22%);height:46px;border-radius:8px;background:#fff;border:1px solid #d9dde4}
+.v-img{display:block;width:100%;height:auto;background:var(--surface);border:1px solid var(--line)}
+.v-err{display:flex;align-items:center;gap:12px;padding:24px;margin:0;background:var(--surface);border:1px solid var(--line);color:var(--text)}
+.v-pdf.v-err{height:auto}
+.v-err svg{flex:none;width:22px;height:22px;color:var(--accent)}
+
+/* everything decorative stops under reduced motion; the end state is shown at once */
+@media (prefers-reduced-motion:reduce){.frame *{animation:none!important;transition:none!important}}
+
+/* =========================================================================================
+   C · FOCUS READER + STEPPER
+   ========================================================================================= */
+.page{max-width:880px;margin:0 auto;padding:14px 18px 40px}
+.crumbs ol{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;color:var(--muted)}
+.crumbs li{display:flex;align-items:center;gap:8px;min-width:0}
+.crumbs li+li::before{content:"/";color:color-mix(in srgb,var(--muted) 60%,var(--line))}
+.crumbs a{color:var(--primary);font-weight:600;text-decoration:none;border-radius:6px;display:inline-flex;align-items:center;gap:6px;min-height:24px}
+.crumbs a svg{width:14px;height:14px}
+.crumbs a:hover{text-decoration:underline;text-underline-offset:3px}
+.crumbs [aria-current]{max-width:28ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.hero{display:flex;flex-direction:column;gap:14px;margin-bottom:22px}
+.hero .title{font-size:48px}
+.meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.meta .ty{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--text)}
+.meta .ty svg{width:18px;height:18px;color:var(--primary)}
+.meta .dot{width:4px;height:4px;border-radius:99px;background:color-mix(in srgb,var(--muted) 60%,var(--line))}
+/* Stepper: Open → Review → Complete. Shape + number/check + visible state word, never colour alone. */
+.stepper{list-style:none;margin:0 0 18px;padding:14px 18px;display:grid;grid-template-columns:repeat(3,1fr);gap:0;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.stepper li{position:relative;display:flex;align-items:center;gap:10px;min-width:0;padding-right:12px}
+.stepper li:not(:last-child)::after{content:"";flex:1;min-width:12px;height:2px;border-radius:2px;background:var(--line)}
+.stepper li.done:not(:last-child)::after{background:var(--primary)}
+.stepper .n{flex:none;width:28px;height:28px;border-radius:99px;display:grid;place-items:center;font-size:13px;font-weight:700;
+  border:2px solid color-mix(in srgb,var(--muted) 55%,var(--line));color:var(--muted);font-variant-numeric:tabular-nums}
+.stepper .n svg{width:14px;height:14px}
+.stepper li.done .n{background:var(--primary);border-color:var(--primary);color:#fff}
+.stepper li.cur .n{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.stepper li.err .n{border-color:var(--accent);color:var(--accent)}
+.stepper .l{display:flex;flex-direction:column;line-height:1.25;min-width:0;white-space:nowrap}
+.stepper .l b{font-size:14px;font-weight:600}
+.stepper .l small{font-size:12px;color:var(--muted)}
+.stepper li.cur .l small{color:var(--accent);font-weight:600}
+/* Reader well: the material sits on paper inside a card, framed with the 18px frame padding */
+.well{padding:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);--vh:480px}
+.well .v-pdf{background:var(--bg)}
+.well .v-err{border-radius:12px}
+.finish{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:16px;align-items:center;margin-top:18px}
+.finish .badge{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,var(--surface))}
+.finish .badge svg{width:26px;height:26px}
+.finish.is-done{background:color-mix(in srgb,var(--primary) 8%,var(--surface));border-color:color-mix(in srgb,var(--primary) 35%,var(--line))}
+.finish.is-done .badge{background:var(--primary);color:#fff}
+.finish.is-err .badge{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.finish p{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.finish .hint{font-size:14px;color:var(--muted)}
+.finish .mc-dots{margin-top:6px}
+.finish .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.finish form{display:contents}
+@container (max-width:720px){
+  .page{padding:12px 14px 28px}
+  .crumbs [aria-current]{display:none}
+  .hero .title{font-size:34px}
+  .stepper{padding:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stepper li{flex-direction:column;align-items:flex-start;gap:6px;padding-right:0}
+  .stepper li:not(:last-child)::after{position:absolute;left:34px;right:6px;top:13px;width:auto}
+  .stepper .l b{font-size:13px}
+  .well{padding:10px;--vh:420px}
+  .finish{grid-template-columns:44px minmax(0,1fr);gap:12px 14px;padding:18px}
+  .finish .badge{width:44px;height:44px;border-radius:12px}
+  .finish .badge svg{width:22px;height:22px}
+  .finish .acts{grid-column:1 / -1}
+  .finish .acts .btn{flex:1 1 100%}
+}
+.finish .rv{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+.finish .rv .mc-dots{margin-top:0}
+
+</style>
+</head>
+<body>
+
+<div class="pg" role="toolbar" aria-label="Playground controls">
+  <nav class="grp" aria-label="Variants"><span class="lbl">Theme</span><a href="material-a.html">A · Stage + Action Panel</a><a href="material-b.html">B · Banner + Floating Dock</a><a href="material-c.html" aria-current="page">C · Focus Reader + Stepper</a></nav>
+  <div class="grp"><span class="lbl">View</span>
+    <button data-vp="desktop" aria-pressed="true">Desktop</button><button data-vp="mobile" aria-pressed="false">390px</button></div>
+  <div class="grp"><span class="lbl">Type</span>
+    <button data-type="pdf">PDF</button><button data-type="video">Video</button><button data-type="link">Link</button><button data-type="image">Image</button></div>
+  <div class="grp"><span class="lbl">Quiz</span>
+    <button data-quiz="0">No quiz</button><button data-quiz="1">With quiz</button></div>
+  <div class="grp"><span class="lbl">State</span>
+    <button data-state="review">Reviewing</button><button data-state="ready">Reviewed</button><button data-state="done">Completed</button><button data-state="error">File error</button></div>
+  <div class="grp"><span class="lbl">Title</span>
+    <button data-long="0" aria-pressed="true">Normal</button><button data-long="1" aria-pressed="false">Long</button></div>
+</div>
+
+<div class="note"><h2>C · Focus Reader + Stepper</h2>A narrower, reading-first column: breadcrumb, a big title, then a 3-step tracker above the material and a finish card below it.<ul><li>The stepper (Open → Read/Watch/View → Complete or Quiz) follows the same gate as <code>material.js</code>: step 2 is "Now" until reviewed, then step 3 is.</li><li>The material sits in a framed paper well, like a document on a desk.</li><li>The finish card changes its headline per state ("Almost there", "Ready to complete", "Ready for the quiz?", "Completed", "This file can't be shown") and holds the button.</li></ul><p style="margin:8px 0 0">All three use only what <code>material_view</code> already passes (material, progress, has_quiz, file_url) plus the client-side gate in <code>material.js</code>: no backend change. Try scrolling the PDF to the last page or pressing play on the video: the gate unlocks like the real one.</p></div>
+
+<div class="stage"><div class="frame" id="frame"><div class="scroller" id="scroller"></div></div></div>
+
+<script>
+const typeIcon = t => I[t] || I.pdf;
+function stepper(r){
+  const reviewed = r.done || (!r.quiz && r.state === 'ready');
+  const s2 = r.state === 'error' ? 'err' : reviewed ? 'done' : 'cur';
+  const s3 = r.done ? 'done' : (reviewed || r.quiz) && r.state !== 'error' ? 'cur' : '';
+  const word = {done:'Done', cur:'Now', err:'Unavailable', '':'Next'};
+  const node = (cls, n) => `<span class="n" aria-hidden="true">${cls === 'done' ? I.check : cls === 'err' ? '!' : n}</span>`;
+  const li = (cls, n, label) => `<li class="${cls}"${cls === 'cur' ? ' aria-current="step"' : ''}>${node(cls, n)}<span class="l"><b>${label}</b><small>${word[cls]}</small></span></li>`;
+  return `<ol class="stepper anim" style="--i:1" aria-label="Your steps for this item">
+    ${li('done', 1, 'Open')}${li(s2, 2, {pdf:'Read', video:'Watch', link:'View', image:'View'}[r.type])}${li(s3, 3, r.quiz ? 'Quiz' : 'Complete')}</ol>`;
+}
+function finish(r){
+  let cls = '', badge = r.quiz ? I.quiz : I.check, h, p, acts;
+  if (r.done) { cls = 'is-done'; badge = I.check; h = 'Completed';
+    p = r.quiz ? 'You passed the quiz. This item is ticked off your checklist.' : 'This item is ticked off your checklist.';
+    acts = backBtn('Back to checklist').replace('btn ghost sm', r.quiz ? 'btn ghost' : 'btn primary') + (r.quiz ? ctaEl(r).replace('btn primary', 'btn ghost') : ''); }
+  else if (r.state === 'error') { cls = 'is-err'; badge = I.alert; h = "This file can't be shown"; p = 'Please contact HR. Your progress is kept.'; acts = ctaEl(r); }
+  else if (r.quiz) { h = 'Ready for the quiz?'; p = 'Pass the quiz to complete this item. You can retake it.'; acts = ctaEl(r); }
+  else if (r.state === 'ready') { h = 'Ready to complete'; p = 'You have reviewed it. Mark it complete to tick it off.'; acts = ctaEl(r); }
+  else { h = 'Almost there'; acts = ctaEl(r);
+    p = r.type === 'pdf' || r.type === 'video' ? hintEl(r) : `<span class="hint" aria-hidden="true">${stateLine(r).text}</span>${hintEl(r)}`; }
+  const body = `<span class="badge" aria-hidden="true">${badge}</span>
+      <div><h2 class="headline" id="fin-t">${h}</h2>${p.startsWith('<span') ? `<div class="rv">${p}</div>` : `<p>${p}</p>`}</div>
+      <div class="acts">${acts}</div>`;
+  return `<section class="card finish ${cls} anim" style="--i:3" aria-labelledby="fin-t">${formWrap(r, body)}</section>`;
+}
+function page(r){
+  return `<main class="page">
+    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="#">${I.back}Checklist</a></li><li>Chapter ${r.chapter} · ${esc(r.chapterName)}</li><li aria-current="page">${esc(r.title)}</li></ol></nav>
+    <div class="hero anim"><h1 class="title">${esc(r.title)}</h1>
+      <div class="meta"><span class="ty">${typeIcon(r.type)}${TYPE_LONG[r.type]}</span>${r.quiz ? '<span class="dot"></span><span>Ends with a quiz</span>' : ''}<span class="dot"></span>${statusTag(r)}</div></div>
+    ${stepper(r)}
+    <section class="well anim" style="--i:2" aria-label="${esc(r.title)}">${viewer(r)}</section>
+    ${finish(r)}</main>`;
+}
+
+// Shared playground model. Mirrors views.material_view(): material (title, type, chapter), progress.status,
+// has_quiz, file_url — plus the client-side gate in static/js/material.js (reviewed / failed). No new context.
+const I = {
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  out:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
+  pdf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
+  video:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg>',
+  image:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>',
+  link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>',
+  quiz:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>',
+  half:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
+  alert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5M12 16.5h.01"/><circle cx="12" cy="12" r="9"/></svg>',
+  arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15L19.5 12z"/></svg>',
+  eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
+};
+const CHAPTERS = {1:'Internal information', 2:'Security awareness'};
+const MATS = {
+  pdf:  {title:'Employee handbook', long:'Information security, acceptable use and confidentiality obligations for all new employees (2026 edition)', chapter:1},
+  video:{title:'Welcome from the CEO', long:'Welcome from the CEO: our story, our values and what your first ninety days will look like', chapter:1},
+  link: {title:'Org chart', long:'Organisation chart for every department, regional office and shared-services team', chapter:1},
+  image:{title:'Office floor plan', long:'Kuala Lumpur head office floor plan with fire exits, assembly points and first-aid kits', chapter:1}
+};
+const TYPE = {pdf:'PDF', video:'Video', image:'Image', link:'Link'};
+const TYPE_LONG = {pdf:'PDF document', video:'Video', image:'Image', link:'Web page'};
+// What reviewing means, per type (template-only copy keyed on material.type).
+const HOWTO = {pdf:'Read to the last page', video:'Watch to the end', link:'Open the page', image:'View the image'};
+const USER = {first:'Alex', last:'Tan', email:'alex.tan@example.com'};
+// review = gate still locked · ready = material.js set data-reviewed · done = progress.status completed · error = data-failed
+const st = {type:'pdf', quiz:false, state:'review', long:false};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const canFail = t => t === 'pdf' || t === 'image';  // video fails open (D9); a blocked iframe can't be detected
+
+function model(){
+  const m = MATS[st.type];
+  const state = st.state === 'error' && !canFail(st.type) ? 'review' : st.state;
+  return {type:st.type, quiz:st.quiz, state, done:state === 'done', title: st.long ? m.long : m.title,
+    chapter:m.chapter, chapterName:CHAPTERS[m.chapter]};
+}
+
+// ---- pieces each theme composes ----
+const kickerText = r => `Chapter ${r.chapter} · ${TYPE[r.type]}${r.quiz ? ' · Quiz' : ''}`;
+const statusTag = r => r.done ? `<span class="tag done">${I.check}Completed</span>`
+  : r.state === 'error' ? `<span class="tag todo">Unavailable</span>` : `<span class="tag todo">In progress</span>`;
+const backBtn = (label = 'Back') => `<a class="btn ghost sm" href="#">${I.back}${label}</a>`;
+
+// Short status line: a mark + text. The mark is decorative; the text carries the state.
+function stateLine(r){
+  if (r.done) return {mk:'completed', icon:I.check, text:'Completed'};
+  if (r.state === 'error') return {mk:'error', icon:I.alert, text:'File unavailable · please contact HR'};
+  if (r.quiz) return {mk:'viewed', icon:I.half, text:'Pass the quiz to complete this item'};
+  if (r.state === 'ready') return {mk:'viewed', icon:I.half, text:'Reviewed · ready to mark complete'};
+  return {mk:'none', icon:'', text:{pdf:'Scroll to the last page', video:'Watch the video to the end',
+    link:'Loading the page…', image:'Loading the image…'}[r.type]};
+}
+const markEl = s => `<span class="mk ${s.mk}" aria-hidden="true">${s.icon}</span>`;
+
+// The live #mc-hint (COM-008): sentence for PDF / file video, dots for link + image. Hidden once reviewed or failed.
+function hintEl(r, cls = ''){
+  if (r.quiz || r.done || r.state !== 'review') return '';
+  if (r.type === 'pdf' || r.type === 'video')
+    return `<span id="mc-hint" class="hint ${cls}">${r.type === 'pdf' ? 'Scroll to the end of the document to enable' : 'Watch the video to the end to enable'}</span>`;
+  return `<span id="mc-hint" class="mc-dots ${cls}" role="status"><svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg><svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg><svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg><span class="sr-only">Loading, Mark complete enables once the ${r.type === 'image' ? 'image' : 'page'} has loaded</span></span>`;
+}
+// The action: quiz link (not gated, as today), the Mark complete form (gated), or nothing once complete.
+function ctaEl(r, cls = ''){
+  if (r.quiz) return `<a class="btn primary ${cls}" href="#">${r.done ? 'Retake quiz' : 'Take the quiz'}${I.arrow.replace('<svg', '<svg class="go"')}</a>`;
+  if (r.done) return '';
+  return `<button type="submit" id="mc-btn" class="btn primary ${cls}" ${r.state === 'ready' ? '' : 'disabled'} aria-describedby="mc-hint">${I.check}Mark complete</button>`;
+}
+const formWrap = (r, inner, cls = '') => r.quiz || r.done ? inner
+  : `<form method="post" action="#" class="${cls}" onsubmit="return false">${inner}</form>`;
+
+function sheet(n, total){
+  const lines = Array.from({length:14}, () => '<i></i>').join('');
+  return `<span class="sheet" role="img" aria-label="Page ${n} of ${total}"><b></b>${lines}</span>`;
+}
+function viewer(r){
+  const err = msg => `<p class="v v-err" role="alert">${I.alert}<span>${msg}</span></p>`;
+  if (r.type === 'pdf') return r.state === 'error' ? err('This file is unavailable. Please contact HR.')
+    : `<div class="v v-pdf" id="pdfview" tabindex="0" role="region" aria-label="${esc(r.title)} (PDF)">${[1,2,3,4].map(n => sheet(n, 4)).join('')}</div>`;
+  if (r.type === 'video') {
+    const pct = r.done || r.state === 'ready' ? '100%' : '0%';
+    return `<div class="v v-video" style="--vp:${pct}"><button class="play" type="button" id="vplay" aria-label="Play video (playground: jumps to the end)">${I.play}</button>
+      <div class="ctl" aria-hidden="true"><span>${pct === '100%' ? '4:12' : '0:00'}</span><span class="bar"><i></i></span><span>4:12</span></div></div>`;
+  }
+  if (r.type === 'link') return `<div class="v v-link"><div class="site" aria-label="${esc(r.title)} (embedded page)" role="img"><b></b>
+      <div class="org"><div><span></span></div><div><span></span><span></span><span></span></div><div><span></span><span></span><span></span><span></span></div></div></div></div>`;
+  return r.state === 'error' ? err('This image is unavailable. Please contact HR.') : `<svg class="v v-img" viewBox="0 0 800 460" role="img" aria-label="${esc(r.title)}">
+    <rect x="0" y="0" width="800" height="460" fill="#fff"/>
+    <g fill="#fbf7f0" stroke="#b9ad9c" stroke-width="3">
+      <rect x="40" y="40" width="720" height="380" rx="6"/>
+      <rect x="40" y="40" width="250" height="170"/><rect x="290" y="40" width="190" height="170"/>
+      <rect x="40" y="250" width="180" height="170"/><rect x="580" y="40" width="180" height="250"/></g>
+    <g fill="#0f766e" opacity=".12"><rect x="300" y="250" width="240" height="130" rx="8"/></g>
+    <g fill="#6f6457" font-family="Inter,system-ui,sans-serif" font-size="16" font-weight="600">
+      <text x="62" y="76">Meeting rooms</text><text x="310" y="76">Pantry</text><text x="62" y="286">HR + IT</text>
+      <text x="600" y="76">Open office</text><text x="320" y="284">Reception</text></g>
+    <g fill="#a84e08"><circle cx="760" cy="350" r="9"/><circle cx="40" cy="230" r="9"/></g>
+    <text x="700" y="396" fill="#a84e08" font-family="Inter,system-ui,sans-serif" font-size="13" font-weight="700">EXIT</text></svg>`;
+}
+
+function bar(){
+  const total = 9, done = 3 + (st.state === 'done' ? 1 : 0), p = (done / total).toFixed(3);
+  return `<header class="topbar" style="--p:${p}">
+    <span class="me"><span class="avatar" aria-hidden="true">AT</span>
+      <span class="ident"><span class="who">${esc(USER.first + ' ' + USER.last)}</span><span class="mail">${esc(USER.email)}</span></span></span>
+    <span class="spacer"></span>
+    <span class="rail" aria-hidden="true"><i></i></span>
+    <span class="chip"><svg class="mini" viewBox="0 0 22 22" aria-hidden="true"><circle class="trk" cx="11" cy="11" r="9"/><circle class="arc" cx="11" cy="11" r="9" pathLength="100"/></svg>
+      <span class="count">${done} of ${total} complete</span><span class="short" aria-hidden="true">${done}/${total}</span></span>
+    <form method="post" action="#" style="margin:0" onsubmit="return false">
+      <button class="btn out" type="submit" aria-label="Log out">${I.out}<span class="lbl">Log out</span></button></form>
+  </header>`;
+}
+
+// ---- playground wiring ----
+const press = (sel, on) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', String(b === on)));
+function syncControls(){
+  document.querySelectorAll('[data-type]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.type === st.type)));
+  document.querySelectorAll('[data-state]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.state === st.state)));
+  document.querySelectorAll('[data-quiz]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.quiz === '1') === st.quiz)));
+  const e = document.querySelector('[data-state="error"]');
+  e.disabled = !canFail(st.type);
+  e.title = e.disabled ? 'Only PDF and image can fail (video fails open; a blocked page is not detectable)' : '';
+  if (e.disabled && st.state === 'error') { st.state = 'review'; syncControls(); }
+}
+function render(){
+  syncControls();
+  const sc = document.getElementById('scroller'), keep = sc.scrollTop;
+  sc.innerHTML = bar() + page(model());
+  sc.scrollTop = keep;
+  // Playground stand-ins for material.js events: PDF scrolled to the end, video "ended".
+  const pdf = document.getElementById('pdfview');
+  if (pdf) pdf.addEventListener('scroll', () => {
+    if (st.state === 'review' && !st.quiz && pdf.scrollTop + pdf.clientHeight >= pdf.scrollHeight - 8) {
+      const t = pdf.scrollTop; st.state = 'ready'; render(); const n = document.getElementById('pdfview'); if (n) n.scrollTop = t;
+    }
+  }, {passive:true});
+  const vp = document.getElementById('vplay');
+  if (vp) vp.onclick = () => { if (st.state === 'review' && !st.quiz) { st.state = 'ready'; render(); } };
+  if (typeof afterRender === 'function') afterRender();
+}
+document.querySelectorAll('[data-type]').forEach(b => b.onclick = () => { st.type = b.dataset.type; render(); });
+document.querySelectorAll('[data-state]').forEach(b => b.onclick = () => { st.state = b.dataset.state; render(); });
+document.querySelectorAll('[data-quiz]').forEach(b => b.onclick = () => { st.quiz = b.dataset.quiz === '1'; render(); });
+document.querySelectorAll('[data-long]').forEach(b => b.onclick = () => { press('[data-long]', b); st.long = b.dataset.long === '1'; render(); });
+document.querySelectorAll('[data-vp]').forEach(b => b.onclick = () => { press('[data-vp]', b); document.getElementById('frame').classList.toggle('mobile', b.dataset.vp === 'mobile'); });
+
+// Status text with the live #mc-hint inside it, so aria-describedby on Mark complete still points at real text.
+function liveStatus(r){
+  const s = stateLine(r), h = hintEl(r);
+  if (!h) return `${markEl(s)}<span class="stxt">${s.text}</span>`;
+  if (r.type === 'pdf' || r.type === 'video') return `${markEl(s)}${h.replace('class="hint ', 'class="hint stxt ')}`;
+  return `${markEl(s)}<span class="stxt" aria-hidden="true">${s.text}</span>${h}`;
+}
+// Deep links: #type=video&quiz=1&state=done&long=1&vp=mobile
+(function(){
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (MATS[q.get('type')]) st.type = q.get('type');
+  if (['review','ready','done','error'].includes(q.get('state'))) st.state = q.get('state');
+  if (q.get('quiz') === '1') st.quiz = true;
+  if (q.get('long') === '1') { st.long = true; press('[data-long]', document.querySelector('[data-long="1"]')); }
+  if (q.get('vp') === 'mobile') document.querySelector('[data-vp="mobile"]').click();
+})();
+
+render();
+{ const y = new URLSearchParams(location.hash.slice(1)).get('y'); if (y) document.getElementById('scroller').scrollTop = +y; }
+</script>
+</body>
+</html>

@@ -302,6 +302,71 @@ a.cl-row:hover{border-color:var(--primary)}
 .tag.neutral{color:var(--muted);background:color-mix(in srgb,var(--muted) 12%,transparent);
   border-color:color-mix(in srgb,var(--muted) 45%,transparent)}
 
+/* T9.11 material page, theme B "Banner + Floating Dock". mt- prefix: no Tailwind utility collisions.
+   Banner = same tinted card + clipped flat shapes as .cl-banner; viewer card; dock stuck to the viewport bottom. */
+.mt-banner{position:relative;overflow:hidden;padding:20px 26px 26px;margin-bottom:18px;
+  background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+.mt-banner>*{position:relative;z-index:1}
+.mt-banner>i{position:absolute;z-index:0;pointer-events:none}
+.mt-banner .mt-s1{width:220px;height:220px;border-radius:50%;right:-60px;top:-120px;
+  border:2px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.mt-banner .mt-s2{width:110px;height:110px;border-radius:26px;right:170px;bottom:-74px;transform:rotate(18deg);
+  background:color-mix(in srgb,var(--primary) 12%,transparent)}
+.mt-btop{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.mt-btop .btn{background:var(--surface)}
+.mt-btop .btn:hover{background:color-mix(in srgb,var(--text) 6%,var(--surface))}
+.mt-btop .btn svg,.mt-dock .btn svg{width:16px;height:16px;flex:none}
+.mt-crumb{font-size:13px;color:var(--muted)}
+.mt-main{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:18px;align-items:center}
+.mt-main .ic{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;color:var(--primary);
+  background:var(--surface);border:1px solid var(--line)}
+.mt-main .ic svg{width:30px;height:30px}
+.mt-main.type-video .ic{color:var(--accent)}
+.mt-main .kicker{margin:0 0 8px;font-size:11px;font-weight:700;line-height:1.4;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.mt-main .title{font-size:38px;overflow-wrap:anywhere}
+.mt-main .tag svg{width:12px;height:12px}
+/* Tags sit on the banner's teal tint, where their usual 12% wash drops the 11px text to ~4.2:1.
+   Mixing the wash into --surface instead restores the normal on-white values (4.72 / 4.64:1). */
+.mt-main .tag.todo{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.mt-main .tag.done{background:color-mix(in srgb,var(--ok) 12%,var(--surface))}
+.mt-view{padding:12px}
+.mt-pdf{width:100%;height:70vh;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px}
+.mt-frame{display:block;width:100%;height:70vh;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.mt-img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.mt-video{display:block;width:100%;max-height:70vh;border-radius:12px;background:#000}
+.mt-err{margin:0;padding:24px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+/* Dock. The 4px --bg ring keeps it readable over the viewer; html gets a matching bottom scroll padding
+   while a dock is on the page, so focus moved by keyboard never lands under it (WCAG 2.4.11). */
+html:has(.mt-dock){scroll-padding-bottom:110px}
+.mt-dock{position:sticky;bottom:16px;z-index:5;display:flex;align-items:center;gap:14px;max-width:760px;margin:18px auto 0;
+  padding:10px 10px 10px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow),0 0 0 4px color-mix(in srgb,var(--bg) 85%,transparent)}
+.mt-form{display:contents}
+.mt-st{flex:1;min-width:0;margin:0;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--text)}
+.mt-st.is-done{color:var(--primary)}
+.mt-msg{display:flex;align-items:center;gap:10px;min-width:0}
+.mt-msg.is-new{color:var(--muted);font-weight:500}
+.mt-msg.is-error{color:var(--accent)}
+.mt-dock .btn{flex:none}
+.mt-dock .btn .go{transition:transform .15s}
+.mt-dock .btn:hover .go,.mt-dock .btn:focus-visible .go{transform:translateX(3px)}
+.mk.is-error{border:2px solid var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.mk.is-error svg{width:14px;height:14px}
+@media (max-width:720px){
+  .mt-banner{padding:16px 18px 20px}
+  .mt-banner .mt-s2,.mt-crumb{display:none}
+  .mt-btop{margin-bottom:16px}
+  .mt-main{grid-template-columns:48px minmax(0,1fr);gap:8px 14px;align-items:start}
+  .mt-main .ic{width:48px;height:48px;border-radius:12px}
+  .mt-main .ic svg{width:22px;height:22px}
+  .mt-main .tag{grid-column:2;justify-self:start}
+  .mt-main .title{font-size:28px}
+  .mt-view{padding:8px}
+  .mt-dock{bottom:10px;flex-wrap:wrap;gap:10px;padding:12px}
+  .mt-st{flex:1 1 100%;font-size:13px}
+  .mt-dock .btn{flex:1 1 100%;width:100%}
+}
+
 /* T6.10: link-material loading dots beside Mark complete (static under reduced motion) */
 .mc-dots{display:inline-flex;gap:5px;align-items:center;height:20px}
 .mc-dots svg{width:8px;height:8px;fill:var(--primary);opacity:.35;animation:mc-bob 1s ease-in-out infinite}

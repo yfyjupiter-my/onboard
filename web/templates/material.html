@@ -4,67 +4,98 @@
 {% block head_scripts %}<script src="{% static 'js/material.js' %}"></script>{% endblock %}
 {% block body %}
   {% include "_topbar.html" %}
-  <div class="card">
-    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
-      <a class="btn ghost sm" href="{% url 'home' %}">&larr; Back</a>
-      <h1 class="title" style="flex:1;font-size:26px">{{ material.title }}</h1>
-      {% if progress.status == 'completed' %}<span class="tag done">Completed</span>{% endif %}
+  {# T9.11 theme B "Banner + Floating Dock": banner card → viewer card → sticky dock with the status + action. #}
+  <div class="card mt-banner">
+    <i class="mt-s1" aria-hidden="true"></i><i class="mt-s2" aria-hidden="true"></i>
+    <div class="mt-btop">
+      <a class="btn ghost sm" href="{% url 'home' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>Checklist</a>
+      <span class="mt-crumb">Chapter {{ material.chapter }} · {{ material.get_chapter_display }}</span>
     </div>
+    <div class="mt-main type-{{ material.type }}">
+      <span class="ic" aria-hidden="true">
+      {% if material.type == 'video' %}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg>
+      {% elif material.type == 'image' %}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
+      {% elif material.type == 'link' %}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+      {% else %}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
+      {% endif %}
+      </span>
+      <div>
+        <p class="kicker">{% if material.type == 'pdf' %}PDF document{% elif material.type == 'link' %}Web page{% else %}{{ material.get_type_display }}{% endif %}{% if has_quiz %} · Quiz{% endif %}</p>
+        <h1 class="title">{{ material.title }}</h1>
+      </div>
+      {% if progress.status == 'completed' %}
+      <span class="tag done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Completed</span>
+      {% else %}
+      <span class="tag todo">In progress</span>
+      {% endif %}
+    </div>
+  </div>
 
+  <section class="card mt-view" aria-label="{{ material.title }}">
     {% if material.type == 'pdf' %}
       {# T8.3: rendered + scroll-gated by static/js/material.js; URLs go in data-* (attribute-escaped), no inline JS. #}
-      <div id="pdfview" data-gate="pdf" tabindex="0" role="region" aria-label="{{ material.title }} (PDF)"
-           data-src="{{ file_url }}" data-pdfjs="{% static 'vendor/pdf.min.mjs' %}" data-worker="{% static 'vendor/pdf.worker.min.mjs' %}"
-           style="width:100%;height:70vh;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px"></div>
+      <div id="pdfview" class="mt-pdf" data-gate="pdf" tabindex="0" role="region" aria-label="{{ material.title }} (PDF)"
+           data-src="{{ file_url }}" data-pdfjs="{% static 'vendor/pdf.min.mjs' %}" data-worker="{% static 'vendor/pdf.worker.min.mjs' %}"></div>
     {% elif material.embeds_url %}{# link, or T6.14 URL-only video #}
       {# ponytail: an X-Frame-Options block can't be detected cross-origin (the frame still fires `load`), so a blocked site just renders blank — prefer embeddable URLs. #}
       {# Django's SECURE_REFERRER_POLICY default (same-origin) sends no Referer cross-origin, which YouTube rejects with error 153 — override it for this frame only. #}
       {# SEC-042: sandboxed, no allow-top-navigation, so an embedded page can't redirect the joiner's tab. #}
-      <iframe src="{{ file_url }}" title="{{ material.title }}" allowfullscreen
+      <iframe src="{{ file_url }}" title="{{ material.title }}" allowfullscreen class="mt-frame"
               sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"
               referrerpolicy="strict-origin-when-cross-origin"
-              data-gate="frame"{# T8.3/ROB-009: material.js listens from <head>, so an early load is never missed #}
-              style="width:100%;height:70vh;border:1px solid var(--line);border-radius:12px;background:var(--surface)"></iframe>
+              data-gate="frame"{# T8.3/ROB-009: material.js listens from <head>, so an early load is never missed #}></iframe>
     {% elif material.type == 'image' %}
       {# T6.11 / ROB-011: like ROB-004, a failed image stays locked and says so (no false completion). #}
-      <div>
-        <img src="{{ file_url }}" alt="{{ material.description|default:material.title }}" data-gate="image"
-             style="display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)">
-        <p id="img-failed" role="alert" hidden
-           style="margin:0;padding:24px;border:1px solid var(--line);border-radius:12px;background:var(--surface)">
-          This image is unavailable. Please contact HR.</p>
-      </div>
+      <img src="{{ file_url }}" alt="{{ material.description|default:material.title }}" data-gate="image" class="mt-img">
+      <p id="img-failed" role="alert" hidden class="mt-err">This image is unavailable. Please contact HR.</p>
     {% else %}
-      <video controls src="{{ file_url }}" data-gate="video"
-             style="width:100%;max-height:70vh;border-radius:12px;background:#000"></video>
+      <video controls src="{{ file_url }}" data-gate="video" class="mt-video"></video>
     {% endif %}
+  </section>
 
-    <div style="margin-top:18px;display:flex;justify-content:flex-end">
-    {% if has_quiz %}
-        <a class="btn primary" href="{% url 'quiz' material.id %}">
-          {% if progress.status == 'completed' %}Retake quiz{% else %}Take the quiz{% endif %}
-        </a>
-    {% elif progress.status != 'completed' %}
-        <form method="post" action="{% url 'mark_complete' material.id %}"
-              style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end">
-          {% csrf_token %}
-          {# COM-008: say what unlocks the button (material.js hides it once reviewed) #}
-          {% if material.type == 'pdf' or material.type == 'video' and not material.embeds_url %}
-          <span id="mc-hint" style="color:var(--muted);font-size:14px">
-            {% if material.type == 'pdf' %}Scroll to the end of the document to enable{% else %}Watch the video to the end to enable{% endif %}
-          </span>
-          {% else %}
-          {# T6.10/T6.13: link + image materials show loading dots instead of a sentence; screen readers still hear the text #}
-          <span id="mc-hint" class="mc-dots" role="status">
-            <svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg>
-            <svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg>
-            <svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg>
-            <span class="sr-only">Loading, Mark complete enables once the {% if material.type == 'image' %}image{% elif material.type == 'video' %}video{% else %}page{% endif %} has loaded</span>
-          </span>
-          {% endif %}
-          <button type="submit" id="mc-btn" class="btn primary" disabled aria-describedby="mc-hint">Mark complete</button>
-        </form>
+  {# Sticky dock: the status + action stay in view while the material scrolls. html gets scroll-padding-bottom (COM: focus not hidden under it). #}
+  <div class="mt-dock" role="region" aria-label="Finish this item">
+  {% if has_quiz %}
+    {% if progress.status == 'completed' %}
+    <p class="mt-st is-done"><span class="mk is-done" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Completed</p>
+    <a class="btn ghost" href="{% url 'quiz' material.id %}">Retake quiz<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    {% else %}
+    <p class="mt-st"><span class="mk is-viewed" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></span>Pass the quiz to complete this item</p>
+    <a class="btn primary" href="{% url 'quiz' material.id %}">Take the quiz<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     {% endif %}
-    </div>
+  {% elif progress.status != 'completed' %}
+    <form method="post" action="{% url 'mark_complete' material.id %}" class="mt-form">
+      {% csrf_token %}
+      <div class="mt-st">
+        {# COM-008: say what unlocks the button. material.js swaps #mc-hint for #mc-ready / #mc-failed. #}
+        {% if material.type == 'pdf' or material.type == 'video' and not material.embeds_url %}
+        <span id="mc-hint" class="mt-msg is-new"><span class="mk is-new" aria-hidden="true"></span>
+          {% if material.type == 'pdf' %}Scroll to the end of the document to enable{% else %}Watch the video to the end to enable{% endif %}</span>
+        {% else %}
+        {# T6.10/T6.13: link + image materials show loading dots; screen readers still hear the text #}
+        <span id="mc-hint" class="mt-msg is-new" role="status"><span class="mk is-new" aria-hidden="true"></span>
+          <span aria-hidden="true">Loading the {% if material.type == 'image' %}image{% else %}page{% endif %}</span>
+          <span class="mc-dots">
+            <svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg>
+            <svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg>
+            <svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg>
+          </span>
+          <span class="sr-only">Loading, Mark complete enables once the {% if material.type == 'image' %}image{% elif material.type == 'video' %}video{% else %}page{% endif %} has loaded</span>
+        </span>
+        {% endif %}
+        <span id="mc-ready" class="mt-msg" role="status" hidden><span class="mk is-viewed" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></span>Reviewed · ready to mark complete</span>
+        {# Not role=alert: the viewer already announces the failure (#img-failed / the PDF region). #}
+        <span id="mc-failed" class="mt-msg is-error" hidden><span class="mk is-error" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v8.5M12 19h.01"/></svg></span>File unavailable · please contact HR</span>
+      </div>
+      <button type="submit" id="mc-btn" class="btn primary" disabled aria-describedby="mc-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Mark complete</button>
+    </form>
+  {% else %}
+    <p class="mt-st is-done"><span class="mk is-done" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Completed</p>
+    <a class="btn ghost" href="{% url 'home' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>Back to checklist</a>
+  {% endif %}
   </div>
 {% endblock %}

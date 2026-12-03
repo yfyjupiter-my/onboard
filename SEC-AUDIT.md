@@ -688,3 +688,21 @@ Verdict: ⚠️ Pending
 Action Needed: None for T9.9: template + CSS only, dead `.topbar .brand/.mark/.word` CSS removed, no JS, view, URL or external resource changes, CSP unchanged. **SEC-068a** carry-forward: `_topbar.html` still has 1 inline style (`--p`). Material, result and quiz pages remain.
 
 Gate: **PASS**. Open: SEC-068a (carry-forward).
+
+---
+
+## T9.12 audit gate: T9.11 material page theme B "Banner + Floating Dock" (2026-12-03)
+
+SEC-084: output escaping and new template data
+Verdict: ✅ Correct
+Action Needed: None. New output is `material.chapter` (int), `material.get_chapter_display` (fixed choices) and `material.get_type_display`, all autoescaped. `material.title` still reaches the page only through autoescaped text and attributes (`<h1>`, `aria-label`, `title`). No `|safe`, `autoescape off` or `mark_safe`. 0 inline `style=""` in `material.html`; the page has 1 in total (the top bar's `--p`, SEC-068a).
+
+SEC-085: viewer and form unchanged where it matters
+Verdict: ✅ Correct
+Action Needed: None. The diff leaves the iframe `sandbox` (no `allow-top-navigation`, SEC-042), `referrerpolicy`, the `data-src` / `data-pdfjs` attribute escaping, the image `alt`, and the presigned `file_url` (SEC-020 forced types) as they were. Mark complete is still a POST with `{% csrf_token %}` to the same URL, and the server checks are unchanged (BUS-005 progress row, quiz materials 404). The quiz and "Back to checklist" links use `{% url %}`. No external URLs.
+
+SEC-086: material.js changes, CSP
+Verdict: ✅ Correct
+Action Needed: None. New code only toggles `hidden` on two server-rendered elements and sets `aria-describedby` to one of three constant ids. No `innerHTML`, no string-built markup, no new event source. The PDF failure path still writes with `textContent` only. Live check with the production CSP (`script-src 'self'`): 0 violations from the page. The "File unavailable" state keeps Mark complete disabled. That is stricter than before, but the gate is still client-side only (BUS-006, unchanged).
+
+Gate: **PASS**. Open: SEC-068a (quiz, result, `_topbar`), carry-forward.

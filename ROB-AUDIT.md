@@ -216,3 +216,17 @@ Verdict: ✅ Correct
 Action Needed: None. Leftover browser cookies (`django_language=vi`, `sessionid_vn`, `csrftoken_vn`) are ignored: page still English, session intact. `.env` holds no Phase 7 keys (`DJANGO_LANGUAGE_CODE`, `DJANGO_URL_PREFIX`, `MINIO_ACCESS_KEY`, `GUNICORN_WORKERS` absent), so the removed startup validators leave no silently-ignored settings.
 
 Gate: **PASS**. No blocker. ROB-023a + ROB-024a fixed.
+
+---
+
+## T9.12 audit gate: T9.11 material page theme B "Banner + Floating Dock" (2026-12-03)
+
+ROB-027: gate states under failure (live, rolled-back render)
+Verdict: ✅ Correct
+Action Needed: None. Each case was rendered by the real view inside a transaction that was always rolled back (live data checked after: 3 materials, 0 quizzes, unchanged) and loaded at the real origin with the live CSP. Real PDF → reviewed and enabled. Missing video → fails open (D9). Link → reviewed on `load`. Missing image → `#mc-failed` shown, image hidden, `#img-failed` alert, button disabled. **Missing PDF → same as the image** (new: before, a failed PDF left the hint saying "Scroll to the end…" with no failure state in the dock).
+
+ROB-028: load order and no-JS
+Verdict: ✅ Correct
+Action Needed: None. `material.js` still loads in `<head>` without `defer` (ROB-009). Events captured before the dock is parsed are applied at `DOMContentLoaded`, and both new elements exist by then. Without JS, the server-rendered state is unchanged: the hint is shown, the two new messages are `hidden`, and Mark complete is disabled (no false completion, ROB-004/011).
+
+Gate: **PASS**. No open ROB items from T9.12.

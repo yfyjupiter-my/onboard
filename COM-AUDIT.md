@@ -452,3 +452,26 @@ Gate: **PASS**. No open COM items from T9.10.
 COM-057: T9.9 follow-up, profile vertical centring (2026-12-03)
 Verdict: ✅ Correct
 Action Needed: None. CSS only (bar padding 10/14px, `.ident{margin-top:-3px}`). Bar height, chip position, `scroll-padding-top` and the 36px avatar / Log out target sizes are unchanged. Text and colours are unchanged. Pixel-measured: avatar, name/email and Log out all centre at 28px, the middle of the visible teal.
+
+---
+
+## T9.12 audit gate: T9.11 material page theme B "Banner + Floating Dock" (2026-12-03)
+
+COM-058: contrast
+Verdict: ✅ Correct
+Action Needed: None. Calculated on the vendored tokens: title 14.45:1 and chapter line 5.17:1 on the banner tint; amber kicker 5.00:1; dock text muted 5.77:1, amber 5.59:1, teal 5.47:1 on white; "Not started" ring 3.39:1 (non-text). **Fixed during T9.11:** the status tags were 4.24:1 (In progress) and 4.18:1 (Completed) on the banner tint. Their wash is now mixed into `--surface`, giving 4.72 / 4.64:1, the same as everywhere else.
+
+COM-059: status is never colour alone; messages are announced
+Verdict: ✅ Correct
+Action Needed: None. Each dock state pairs a mark with a different shape (empty ring, half disc, "!" ring, check disc) with visible text. `#mc-ready` is `role="status"`, so unlocking is announced, which it wasn't before. `#mc-failed` is not an alert, because the viewer already announces the failure (`#img-failed` / PDF region), so it isn't heard twice. Mark complete's `aria-describedby` now follows the visible message (COM-008). Before, it kept pointing at the hidden "Scroll to the end…" hint after unlocking.
+
+COM-060: keyboard, focus not obscured (2.4.11), target size
+Verdict: ✅ Correct
+Action Needed: None. Playwright Tab-through at 1280×720 and 390×700 (PDF, video, quiz): Log out → Checklist → viewer → action. Each stop has a visible ring, and none is fully covered by the sticky dock (`html` gets `scroll-padding-bottom:110px` while a dock is on the page). Targets are 36px (Checklist) and 44px (dock actions). Landmarks: `h1`, the viewer `section` and the dock `region`, each named.
+
+COM-061: reflow, reduced motion
+Verdict: ✅ Correct
+Action Needed: None. Live-rendered at 320/390/1280px: no horizontal scroll, and a long title wraps (28px below 720px). The dock stacks with a full-width button. Motion is only the arrow nudge and the existing loading dots; the global reduced-motion rule stops both.
+Accepted: on short screens the sticky dock covers the bottom ~70px of the viewer (for example, a native video's controls) until the joiner scrolls the page. That is the design from the pick; the content is never hidden for good.
+
+Gate: **PASS**. No open COM items from T9.12.

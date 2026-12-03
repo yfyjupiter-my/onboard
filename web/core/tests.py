@@ -218,6 +218,27 @@ class NoQuizViewTests(TestCase):
         resp = self.client.get(reverse("material", args=[self.material.pk]))
         self.assertContains(resp, 'aria-describedby="mc-hint"')
         self.assertContains(resp, "Watch the video to the end to enable")
+        # T9.11 theme B: banner (chapter, type kicker, status tag) + sticky dock with the gated form.
+        self.assertContains(resp, 'class="card mt-banner"')
+        self.assertContains(resp, "Chapter 1 · Internal information")
+        self.assertContains(resp, '<p class="kicker">Video</p>', html=False)
+        self.assertContains(resp, '<span class="tag todo">In progress</span>', html=False)
+        self.assertContains(resp, 'class="mt-dock" role="region" aria-label="Finish this item"')
+        self.assertContains(resp, 'id="mc-ready" class="mt-msg" role="status" hidden')
+        self.assertContains(resp, 'id="mc-failed" class="mt-msg is-error" hidden')
+        self.assertEqual(resp.content.decode().count('style="'), 1)  # only the top bar's --p (SEC-068a)
+        # Completed (no quiz): no form, a way back instead.
+        JoinerProgress.objects.filter(user=self.user, material=self.material).update(status=JoinerProgress.COMPLETED)
+        resp = self.client.get(reverse("material", args=[self.material.pk]))
+        self.assertNotContains(resp, 'id="mc-btn"')
+        self.assertContains(resp, "Back to checklist")
+        self.assertContains(resp, '<span class="tag done">', html=False)
+        # Quiz material: the quiz link replaces the form and is not gated.
+        Quiz.objects.create(material=self.material, pass_mark=80)
+        resp = self.client.get(reverse("material", args=[self.material.pk]))
+        self.assertContains(resp, '<p class="kicker">Video · Quiz</p>', html=False)
+        self.assertContains(resp, "Retake quiz")
+        self.assertNotContains(resp, 'id="mc-btn"')
 
     def test_image_alt_uses_description_else_title(self):
         # COM-022
