@@ -629,3 +629,18 @@ Action Needed: **SEC-068a** — `login.html` now has 0 inline `style=""` attribu
 
 Gate: **PASS**. Open: SEC-068a (other screens).
 
+## T9.4 audit gate — top bar restyle, theme A "Brand Band" (2026-12-03)
+
+SEC-073: log out and user data in the bar
+Verdict: ✅ Correct
+Action Needed: None. Log out is still a POST `<form>` to `{% url 'logout' %}` with `{% csrf_token %}` (CSP `form-action 'self'`). Name, email and initials are autoescaped with no `|safe`. The T6.19 test still passes with `<script>` in the last name, and the extended test checks the POST action and `aria-label`.
+
+SEC-074: no new surface, no external resources
+Verdict: ✅ Correct
+Action Needed: None. Template + CSS only, plus one line in `checklist.js`: the ribbon container is appended to `.pill` instead of the bar. It is the same element built with `createElement`, so there is no new `innerHTML` sink. No new views, inputs or endpoints. The rendered checklist has 0 `http(s)://` references. Headers are unchanged: CSP `script-src 'self'` …, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`.
+
+SEC-075: SEC-068a progress
+Verdict: ⚠️ Pending
+Action Needed: **SEC-068a** — `_topbar.html` drops from 2 inline `style=""` to 1: the log-out form's `margin:0` is now the `m-0` class. The remaining one is the pill fill's `--p` custom property, the same as before. It needs a different approach (for example a fixed set of width classes) before `style-src 'self'` can be added. Still left: checklist 12, material 10, result 10, quiz 7.
+
+Gate: **PASS**. Open: SEC-068a (other screens + pill fill).

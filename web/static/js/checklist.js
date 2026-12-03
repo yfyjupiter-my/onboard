@@ -17,7 +17,7 @@
   }
   var bar = document.querySelector('.topbar');
   if (!bar || matchMedia('(prefers-reduced-motion: reduce)').matches) return open();
-  // T6.9: ribbons burst from the rail's end as it finishes filling, then the popup opens.
+  // T6.9: ribbons burst from the progress pill's end (T9.3), then the popup opens.
   var fx = document.createElement('span'), r = Math.random;
   var colors = ['var(--primary)', 'var(--accent)', 'color-mix(in srgb,var(--accent) 55%,#fff)',
                 'color-mix(in srgb,var(--primary) 55%,#fff)'];
@@ -33,7 +33,7 @@
     s.style.setProperty('--delay', (.9 + r() * .2) + 's');
     fx.append(s);
   }
-  bar.append(fx); bar.classList.add('burst');
+  (bar.querySelector('.pill') || bar).append(fx); bar.classList.add('burst');
   setTimeout(function () { fx.remove(); }, 3500);
   setTimeout(open, 1500);
 })();

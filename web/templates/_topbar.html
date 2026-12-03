@@ -1,20 +1,30 @@
-<header class="topbar">
-  <a class="brand" href="{% url 'home' %}">
-    {% with u=request.user %}{# T6.19: initials avatar + name + email; all values autoescaped #}
+<header class="topbar">{# T9.3 theme A "Brand Band": teal bar; brand = home link; progress pill; identity; log out #}
+  <a class="brand" href="{% url 'home' %}"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="word">Onboard</span></a>
+  <span class="spacer"></span>
+  {% if topbar %}
+  <span class="pill">
+    {% if topbar.total and topbar.done == topbar.total %}
+    <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+    <span>All done<span class="sr-only"> · {{ topbar.done }} of {{ topbar.total }} complete</span></span>
+    {% else %}
+    <span class="track" aria-hidden="true"><span class="fill" style="--p:{{ topbar.ratio|stringformat:'.3f' }}"></span></span>
+    <span class="count">{{ topbar.done }} of {{ topbar.total }} complete</span><span class="short" aria-hidden="true">{{ topbar.done }}/{{ topbar.total }}</span>
+    {% endif %}
+  </span>
+  {% endif %}
+  {% with u=request.user %}{# T6.19: initials avatar + name + email; all values autoescaped #}
+  <span class="me">
     <span class="avatar" aria-hidden="true">{% if u.first_name and u.last_name %}{{ u.first_name|slice:":1"|upper }}{{ u.last_name|slice:":1"|upper }}{% elif u.first_name or u.last_name %}{{ u.first_name|default:u.last_name|slice:":2"|upper }}{% else %}{{ u.get_username|slice:":2"|upper }}{% endif %}</span>
     <span class="ident">
       <span class="who">{{ u.get_full_name|default:u.get_username }}</span>
       {% if u.email %}<span class="mail">{{ u.email }}</span>{% endif %}
     </span>
-    {% endwith %}
-  </a>
-  <span class="spacer"></span>
-  {% if topbar %}<span class="count">{{ topbar.done }} of {{ topbar.total }} complete</span>{% endif %}
-  <form method="post" action="{% url 'logout' %}" style="margin:0">
+  </span>
+  {% endwith %}
+  <form method="post" action="{% url 'logout' %}" class="m-0">
     {% csrf_token %}
-    <button class="btn ghost sm out" type="submit">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Log out
+    <button class="btn sm out" type="submit" aria-label="Log out">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span class="lbl">Log out</span>
     </button>
   </form>
-  {% if topbar %}<span class="rail" aria-hidden="true" style="--p:{{ topbar.ratio|stringformat:'.3f' }}"></span>{% endif %}
 </header>

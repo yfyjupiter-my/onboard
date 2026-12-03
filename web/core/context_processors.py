@@ -3,7 +3,7 @@ from .models import JoinerProgress, Material
 
 
 def topbar_progress(request):
-    """T6.7: "3 of 5 complete" + rail fill on every joiner page's top bar.
+    """T6.7: "3 of 5 complete" + progress-pill fill (T9.3) on every joiner page's top bar.
     Anonymous users and /admin/ pages skip the queries entirely; staff on the
     frontend get their own progress like any joiner."""
     user = getattr(request, "user", None)

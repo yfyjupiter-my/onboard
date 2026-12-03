@@ -275,10 +275,20 @@ class TopbarProgressTests(TestCase):
         self.assertContains(resp, "1 of 2 complete")
         self.assertContains(resp, "--p:0.500")
         self.assertNotContains(resp, 'id="congrats"')
+        # T9.3: phone short form, and the bar's log out stays a CSRF-protected POST.
+        self.assertContains(resp, '<span class="short" aria-hidden="true">1/2</span>', html=False)
+        self.assertNotContains(resp, "All done")
+        self.assertContains(resp, 'aria-label="Log out"')
+        self.assertContains(resp, f'action="{reverse("logout")}"')
         # T6.8: congratulations popup only once every active material is complete.
         JoinerProgress.objects.create(user=user, material=Material.objects.get(title="B"),
                                       status=JoinerProgress.COMPLETED)
-        self.assertContains(self.client.get(reverse("home")), 'id="congrats"')
+        resp = self.client.get(reverse("home"))
+        self.assertContains(resp, 'id="congrats"')
+        # T9.3: finished pill says "All done", keeps the full count for screen readers, no track.
+        self.assertContains(resp, "All done")
+        self.assertContains(resp, '<span class="sr-only"> · 2 of 2 complete</span>', html=False)
+        self.assertNotContains(resp, 'class="track"')
 
     def test_topbar_shows_avatar_name_email(self):
         # T6.19: initials avatar + full name + email; username fallback; values escaped.

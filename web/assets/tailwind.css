@@ -135,34 +135,46 @@
 .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .btn:disabled{opacity:.5;cursor:not-allowed;filter:none;pointer-events:none}
 
-/* T6.7 top bar (option B): full-bleed edge bar + progress rail, always pinned to the top.
-   Negative margin = viewport edge, matching padding = content stays aligned with .wrap. */
+/* T9.3 top bar — theme A "Brand Band": full-bleed sticky bar filled with --primary, white type
+   (white on #0f766e = 5.47:1). Negative margin = viewport edge, matching padding = content stays
+   aligned with .wrap. Focus ring is white here: amber on teal is ~1.3:1. */
 .topbar{
-  position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;
+  position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;
   margin:-18px calc(50% - 50vw) 18px;padding:12px calc(50vw - 50%);
-  background:var(--surface);border-bottom:1px solid var(--line);
+  background:var(--primary);color:#fff;
 }
 .topbar .spacer{flex:1}
-.topbar .brand{text-decoration:none;color:inherit;min-width:0;gap:10px}
-/* T6.19: initials avatar + name + email (replaces the brand tick + "Welcome back" kicker) */
+.topbar :focus-visible{outline:2px solid #fff;outline-offset:2px}
+.topbar .brand{text-decoration:none;color:inherit;font-size:17px;letter-spacing:-.01em;border-radius:10px}
+.topbar .mark{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
+  background:#fff;color:var(--primary)}
+.topbar .mark svg{width:16px;height:16px}
+/* Progress pill: a darker tint keeps the white text above 4.5:1 (a white tint drops it to 4.2:1) */
+.topbar .pill{position:relative;display:flex;align-items:center;gap:10px;height:34px;padding:0 14px 0 12px;
+  border-radius:99px;background:color-mix(in srgb,#000 18%,transparent);
+  font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.topbar .track{position:relative;width:88px;height:6px;border-radius:99px;background:rgb(255 255 255 / .3);overflow:hidden}
+.topbar .fill{position:absolute;inset:0;border-radius:99px;background:#fff;transform-origin:left;
+  transform:scaleX(var(--p,0));animation:tb-fill 1s .15s cubic-bezier(.2,.8,.2,1) both}
+@keyframes tb-fill{from{transform:scaleX(0)}}
+.topbar .pill .ok{width:16px;height:16px}
+.topbar .short{display:none}
+/* T6.19: initials avatar + name + email */
+.topbar .me{display:flex;align-items:center;gap:10px;min-width:36px;max-width:260px} /* COM-043a: never narrower than the avatar */
 .topbar .avatar{position:relative;flex:none;width:36px;height:36px;border-radius:99px;
-  display:grid;place-items:center;background:var(--primary);color:var(--primary-ink);
+  display:grid;place-items:center;background:#fff;color:var(--primary);
   font-size:13px;font-weight:700;letter-spacing:.02em;line-height:1;
-  box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--line)}
+  box-shadow:0 0 0 2px var(--primary),0 0 0 3px rgb(255 255 255 / .5)}
 .topbar .avatar::after{content:"";position:absolute;inset:-6px;border-radius:99px;
-  border:2px solid var(--primary);opacity:0;animation:tb-ping 1.2s .3s cubic-bezier(.2,.8,.2,1) 2}
+  border:2px solid #fff;opacity:0;animation:tb-ping 1.2s .3s cubic-bezier(.2,.8,.2,1) 2}
 .topbar .ident{display:flex;flex-direction:column;line-height:1.25;min-width:0;animation:tb-rise .45s .1s both}
 .topbar .who{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.topbar .mail{font-size:12px;font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.topbar .count{font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
-.topbar .out{white-space:nowrap}
-.topbar .out:hover{border-color:var(--text)}
+.topbar .mail{font-size:12px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .out{white-space:nowrap;background:transparent;color:#fff;border-color:rgb(255 255 255 / .55)}
+.topbar .out:hover{background:color-mix(in srgb,#000 16%,transparent);border-color:#fff}
 .topbar .out svg{transition:transform .18s}
 .topbar .out:hover svg,.topbar .out:focus-visible svg{transform:translateX(3px)}
-.topbar .rail{position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--primary);
-  transform-origin:left;transform:scaleX(var(--p,0));animation:tb-fill 1.1s .2s cubic-bezier(.2,.8,.2,1) both}
-@keyframes tb-fill{from{transform:scaleX(0)}}
-/* T6.9: ribbon burst from the rail's end when everything is complete (spawned by checklist.js) */
+/* T6.9: ribbon burst from the progress pill when everything is complete (spawned by checklist.js) */
 .topbar .fx{position:absolute;inset:0;pointer-events:none}
 .topbar .rib{position:absolute;top:100%;width:7px;height:18px;border-radius:2px;opacity:0;background:var(--c);
   transform-origin:50% 0;animation:tb-burst var(--d) cubic-bezier(.15,.7,.3,1) var(--delay) forwards}
@@ -175,8 +187,17 @@
 @keyframes tb-pop{40%{transform:scale(1.25)}}
 @keyframes tb-ping{0%{opacity:.6;transform:scale(.85)}100%{opacity:0;transform:scale(1.35)}}
 @keyframes tb-rise{from{opacity:0;transform:translateY(-6px)}}
-/* COM-014: visually hidden on phones, still read by screen readers */
-@media (max-width:560px){.topbar .count,.topbar .mail{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+/* Narrow screens (COM-043a: 720px, was 560px — between 561 and ~650px the full bar squeezed the name
+   to nothing and the avatar touched Log out): wordmark hidden, pill shows "N/M"; the full count, name
+   and email stay readable by screen readers (COM-014), Log out becomes icon-only (aria-label names it). */
+@media (max-width:720px){
+  .topbar{gap:10px}
+  .topbar .word{display:none}
+  .topbar .track{width:44px}
+  .topbar .short{display:inline}
+  .topbar .count,.topbar .ident,.topbar .out .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .topbar .out{width:36px;padding:0}
+}
 .brand{display:flex;align-items:center;gap:8px;font-weight:700}
 .iconbtn{width:34px;height:34px;border:1px solid var(--line);border-radius:8px;
   background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}

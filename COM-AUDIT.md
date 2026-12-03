@@ -375,3 +375,20 @@ Action Needed: None. Below 720px the card stacks, the steps are hidden, and ther
 
 Gate: **PASS**.
 
+## T9.4 audit gate — top bar restyle, theme A "Brand Band" (2026-12-03)
+
+COM-043: bar squeezes the identity block between 561 and ~650px
+Verdict: ✅ Fixed (COM-043a applied 2026-12-03)
+Action Needed: Measured live in headless Chromium with a long name. From 561px (the phone layout ends at 560px) to about 650px, the full pill ("10 of 12 complete") and the text "Log out" leave the name block only 0–54px. At 570px the name disappears visually, and the 36px avatar ring touches the Log out button. No page scroll appears, and screen readers still read the name. **COM-043a (recommended)** — move the compact layout breakpoint from 560px to 720px (the same breakpoint the login uses), and add `.topbar .me{min-width:36px}` so the avatar can never overlap Log out. At 721px the name gets about 130px, enough for an ellipsis. CSS only, 2 lines. COM-014 (count kept for screen readers) is unaffected.
+
+COM-044: contrast and non-text contrast
+Verdict: ✅ Correct
+Action Needed: None. White text on `--primary` 5.47:1 (brand, name, email 12px). Pill text white on the 18% darkened tint 7.31:1. Avatar initials teal on white 5.47:1. White focus ring on teal 5.47:1 (≥3:1). Log out hover 7.10:1. The Log out outline (white 55%) is 2.77:1, but WCAG 1.4.11 does not require it, because the visible "Log out" label identifies the button. On phones the icon itself is white (5.47:1) and the button has `aria-label`. The pill track (2.0:1) is decorative and `aria-hidden`; the count text carries the value.
+
+COM-045: semantics, focus, motion, zoom
+Verdict: ✅ Correct
+Action Needed: None. Tab order: brand home link ("Onboard"; mark `aria-hidden`), then Log out. The pill and identity are not focusable. Log out's `aria-label` matches its visible text (2.5.3 Label in Name). The pill reads "N of M complete", or "All done · N of M complete" when finished. The `N/M` short form is `aria-hidden`. Below 560px the count, name and email use the COM-014 clip pattern (still read). The bar is 60px tall, so `scroll-padding-top:80px` (COM-013) still clears it. The only new motion is the pill fill `scaleX`, which the global reduced-motion rule stops at its end state. At 320px (400% zoom) there is no horizontal scroll and the bar is 60px, the same as the accepted COM-015.
+
+Gate: **PASS**. Open: COM-043a (recommended fix, awaiting confirmation).
+
+COM-043a fix verified (2026-12-03): compact layout now below 720px (was 560px), and `.topbar .me{min-width:36px}`. Re-measured live with a long name at 320, 390, 561, 600, 650, 700, 721, 760, 800 and 1280px: no horizontal scroll, bar 60px, `.me` never narrower than the avatar (36px), no overlap with Log out. At 721px the name gets 129px with an ellipsis. Tests 46/46. No open COM items from T9.4.
