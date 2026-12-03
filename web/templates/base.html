@@ -6,12 +6,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Onboard{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
-  <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
-  <script src="{% static 'vendor/alpine.min.js' %}" defer></script>
+  {# T8.2: vanilla JS only, from static files (CSP script-src 'self'); no htmx/Alpine. CSRF = {% csrf_token %} in each form. #}
+  {% block head_scripts %}{% endblock %}
 </head>
-<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<body>
   <div class="wrap">
     {% block body %}{% endblock %}
   </div>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

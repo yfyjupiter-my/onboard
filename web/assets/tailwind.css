@@ -1,0 +1,296 @@
+/* Onboard — Warm Welcome theme (DESIGN.md). T8.1: Tailwind v4 input, compiled by the pinned
+   standalone CLI in web/Dockerfile → static/css/app.css (generated, gitignored). No Node, no CDN.
+   source(none): scan only the paths below, never the vendored PDF.js bundle. */
+@import "tailwindcss" source(none);
+@source "../templates";
+@source "../core/templates";
+@source "../static/js";
+
+/* Vendored variable fonts (OFL) — served locally, no external CDN. COM-003.
+   url() is relative to the OUTPUT file (static/css/app.css). */
+@font-face{font-family:Inter;src:url(../fonts/inter.woff2) format("woff2");
+  font-weight:400 700;font-display:swap}
+/* Variable (opsz 12–96, wght 200–800, wdth 75–100) — from google/fonts, converted to woff2.
+   ponytail: do NOT add font-variation-settings; it overrides font-weight and resets unlisted
+   axes to their defaults. font-optical-sizing:auto already drives opsz from the font size. */
+@font-face{font-family:"Bricolage Grotesque";src:url(../fonts/bricolage.woff2) format("woff2");
+  font-weight:200 800;font-display:swap}
+
+/* DESIGN.md tokens as Tailwind theme: bg-bg, bg-surface, text-ink, text-muted, bg-primary,
+   text-primary-ink, text-accent, border-line, font-display, rounded-card, shadow-card …
+   static: always emitted, so the legacy --bg/--text/… aliases below can point at them. */
+@theme static {
+  --color-bg: #fbf7f0;
+  --color-surface: #fff;
+  --color-ink: #25201b;
+  --color-muted: #6f6457;
+  --color-primary: #0f766e;
+  --color-primary-ink: #fff;
+  --color-accent: #a84e08;
+  --color-line: #ece3d6;
+  --color-ok: #0f766e;
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --radius-card: 16px;
+  --shadow-card: 0 2px 6px rgba(120,90,40,.08);
+}
+
+/* Element defaults on top of Preflight. Utilities still win over all of these. */
+@layer base {
+  :root{
+    --bg:var(--color-bg); --surface:var(--color-surface); --text:var(--color-ink); --muted:var(--color-muted);
+    --primary:var(--color-primary); --primary-ink:var(--color-primary-ink); --accent:var(--color-accent);
+    --line:var(--color-line); --ok:var(--color-ok); --radius:var(--radius-card);
+    --shadow:var(--shadow-card);
+  }
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:400 16px/1.6 Inter,system-ui,sans-serif; padding:18px; overflow-x:clip;
+  }
+  html{scroll-padding-top:80px} /* COM-013: focus/anchor scrolling stops below the sticky bar */
+  /* Optical Grotesque titles: heavy, tight, opsz cranked up so the display cut is used at any size.
+     `em` inside a title is the accent word — lighter grade, teal. Not italics. */
+  h1,h2,h3,.title{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;
+    letter-spacing:-.04em;line-height:.95;margin:0;font-optical-sizing:auto;text-wrap:balance}
+  h1 em,h2 em,h3 em,.title em{font-style:normal;font-weight:500;color:var(--primary)}
+  a{color:var(--primary);text-decoration:underline}  /* Preflight strips both */
+  label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
+  input{
+    height:42px;width:100%;padding:0 12px;border:1px solid var(--line);border-radius:9px;
+    background:var(--surface);color:var(--text);font:inherit;
+  }
+  input:focus{outline:none;border-color:var(--primary);
+    box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 22%,transparent)}
+  dialog:not([open]){display:none}  /* ROB-007: pre-<dialog> browsers would render it inline */
+}
+
+@layer components {
+.wrap{max-width:1000px;margin:0 auto;position:relative;z-index:1}
+
+/* Landing background — flat floating shapes (DESIGN.md tokens, transform-only animation).
+   ponytail: fixed-position decor, so it never affects layout or scroll width. */
+/* z-index:-1 inside .wrap's stacking context → always behind the cards, never above them */
+.bgshape{position:fixed;z-index:-1;pointer-events:none;will-change:transform}
+.bgshape.s1{width:300px;height:300px;border-radius:50%;top:-90px;left:-80px;
+  background:color-mix(in srgb,var(--primary) 9%,transparent);animation:bgfloat1 17s ease-in-out infinite}
+.bgshape.s2{width:170px;height:170px;border-radius:50%;right:6%;top:14%;
+  border:2px solid color-mix(in srgb,var(--accent) 40%,transparent);animation:bgfloat2 13s ease-in-out infinite}
+.bgshape.s3{width:240px;height:70px;border-radius:99px;bottom:16%;left:5%;
+  background:color-mix(in srgb,var(--accent) 11%,transparent);animation:bgfloat3 21s ease-in-out infinite}
+.bgshape.s4{width:130px;height:130px;border-radius:30px;bottom:-40px;right:14%;
+  background:color-mix(in srgb,var(--primary) 12%,transparent);animation:bgspin 34s linear infinite}
+.bgshape.s5{width:90px;height:90px;border-radius:50%;top:52%;left:44%;
+  border:2px solid color-mix(in srgb,var(--primary) 22%,transparent);animation:bgfloat2 25s ease-in-out infinite reverse}
+/* Narrow screens: the %-positioned shapes fall off-canvas, so pull them back in and
+   shrink them — otherwise only the top-left circle is ever visible on a phone. */
+@media (max-width:600px){
+  .bgshape.s1{width:200px;height:200px;top:-70px;left:-60px}
+  .bgshape.s2{width:110px;height:110px;right:-30px;top:22%}
+  .bgshape.s3{width:170px;height:52px;bottom:22%;left:-40px}
+  .bgshape.s4{width:90px;height:90px;bottom:-24px;right:-18px}
+  .bgshape.s5{width:64px;height:64px;top:60%;left:6%}
+}
+@keyframes bgfloat1{50%{transform:translate(34px,26px) scale(1.06)}}
+@keyframes bgfloat2{50%{transform:translate(-26px,34px)}}
+@keyframes bgfloat3{50%{transform:translate(40px,-22px)}}
+@keyframes bgspin{to{transform:rotate(360deg)}}
+
+.card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:22px;
+}
+.card.center{max-width:320px;margin:0 auto}
+.tile{transition:border-color .15s,box-shadow .15s,transform .15s}
+.tile:hover{border-color:var(--primary);box-shadow:var(--shadow);transform:translateY(-2px)}
+.tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Article-preview card: cover band, kicker, headline, status footer */
+.tile.article{display:flex;flex-direction:column;overflow:hidden;padding:0;
+  border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit;background:var(--surface)}
+/* Flat tint + inline SVG — DESIGN.md §1 bans gradients, §4 bans glyph/emoji icons.
+   Type is also stated in the kicker, so colour is never the only signal. */
+.tile.article .cover{height:96px;display:grid;place-items:center;
+  color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,var(--surface))}
+.tile.article .cover svg{width:30px;height:30px}
+.tile.article.type-video .cover{color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.tile.article .body{display:flex;flex-direction:column;gap:8px;padding:14px 16px 16px;flex:1}
+/* amber label — 11px bold uppercase only; amber is 3.1:1 so it never goes on body text */
+.tile.article .kicker{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.tile.article .headline{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;
+  font-size:19px;line-height:1.1;letter-spacing:-.03em;font-optical-sizing:auto}
+.tile.article .foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  height:44px;padding:0 16px;border-radius:10px;font-weight:600;font-size:14px;
+  border:1px solid transparent;cursor:pointer;text-decoration:none;
+  transition:background .15s,border-color .15s,box-shadow .15s,filter .15s,transform .15s;
+}
+.btn.primary{background:var(--primary);color:var(--primary-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--text)}
+.btn.ghost:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+.btn.sm{height:36px;padding:0 12px}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn:disabled{opacity:.5;cursor:not-allowed;filter:none;pointer-events:none}
+
+/* T6.7 top bar (option B): full-bleed edge bar + progress rail, always pinned to the top.
+   Negative margin = viewport edge, matching padding = content stays aligned with .wrap. */
+.topbar{
+  position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;
+  margin:-18px calc(50% - 50vw) 18px;padding:12px calc(50vw - 50%);
+  background:var(--surface);border-bottom:1px solid var(--line);
+}
+.topbar .spacer{flex:1}
+.topbar .brand{text-decoration:none;color:inherit;min-width:0;gap:10px}
+/* T6.19: initials avatar + name + email (replaces the brand tick + "Welcome back" kicker) */
+.topbar .avatar{position:relative;flex:none;width:36px;height:36px;border-radius:99px;
+  display:grid;place-items:center;background:var(--primary);color:var(--primary-ink);
+  font-size:13px;font-weight:700;letter-spacing:.02em;line-height:1;
+  box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--line)}
+.topbar .avatar::after{content:"";position:absolute;inset:-6px;border-radius:99px;
+  border:2px solid var(--primary);opacity:0;animation:tb-ping 1.2s .3s cubic-bezier(.2,.8,.2,1) 2}
+.topbar .ident{display:flex;flex-direction:column;line-height:1.25;min-width:0;animation:tb-rise .45s .1s both}
+.topbar .who{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .mail{font-size:12px;font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .count{font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.topbar .out{white-space:nowrap}
+.topbar .out:hover{border-color:var(--text)}
+.topbar .out svg{transition:transform .18s}
+.topbar .out:hover svg,.topbar .out:focus-visible svg{transform:translateX(3px)}
+.topbar .rail{position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--primary);
+  transform-origin:left;transform:scaleX(var(--p,0));animation:tb-fill 1.1s .2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes tb-fill{from{transform:scaleX(0)}}
+/* T6.9: ribbon burst from the rail's end when everything is complete (spawned by checklist.js) */
+.topbar .fx{position:absolute;inset:0;pointer-events:none}
+.topbar .rib{position:absolute;top:100%;width:7px;height:18px;border-radius:2px;opacity:0;background:var(--c);
+  transform-origin:50% 0;animation:tb-burst var(--d) cubic-bezier(.15,.7,.3,1) var(--delay) forwards}
+.topbar.burst .avatar{animation:tb-pop .5s .9s cubic-bezier(.2,.8,.2,1)}
+@keyframes tb-burst{
+  0%  {opacity:1;transform:translate(0,0) rotate(0) rotateY(0)}
+  35% {opacity:1;transform:translate(var(--x),var(--y)) rotate(var(--r)) rotateY(180deg)}
+  100%{opacity:0;transform:translate(calc(var(--x)*1.3),calc(var(--y) + 420px)) rotate(calc(var(--r)*3)) rotateY(900deg)}
+}
+@keyframes tb-pop{40%{transform:scale(1.25)}}
+@keyframes tb-ping{0%{opacity:.6;transform:scale(.85)}100%{opacity:0;transform:scale(1.35)}}
+@keyframes tb-rise{from{opacity:0;transform:translateY(-6px)}}
+/* COM-014: visually hidden on phones, still read by screen readers */
+@media (max-width:560px){.topbar .count,.topbar .mail{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700}
+.iconbtn{width:34px;height:34px;border:1px solid var(--line);border-radius:8px;
+  background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.iconbtn:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;
+  padding:2px 10px;border-radius:99px;border:1px solid}
+.tag.done{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent);
+  border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.tag.todo{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);
+  border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.tag.neutral{color:var(--muted);background:color-mix(in srgb,var(--muted) 12%,transparent);
+  border-color:color-mix(in srgb,var(--muted) 45%,transparent)}
+
+/* T6.10: link-material loading dots beside Mark complete (static under reduced motion) */
+.mc-dots{display:inline-flex;gap:5px;align-items:center;height:20px}
+.mc-dots svg{width:8px;height:8px;fill:var(--primary);opacity:.35;animation:mc-bob 1s ease-in-out infinite}
+.mc-dots svg:nth-child(2){animation-delay:.15s}
+.mc-dots svg:nth-child(3){animation-delay:.3s}
+@keyframes mc-bob{40%{transform:translateY(-5px);opacity:1}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---- checklist.html (moved from its inline <style>, T8.4) ---- */
+/* Cursor spotlight: two CSS vars set on pointermove (checklist.js), no per-frame JS */
+#spot{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .35s;
+  background:radial-gradient(340px circle at var(--mx,50%) var(--my,50%),
+    color-mix(in srgb,var(--accent) 45%,transparent),
+    color-mix(in srgb,var(--accent) 16%,transparent) 42%,transparent 72%)}
+body.spot-on #spot{opacity:1}
+/* No opacity fade: keeps AA contrast (COM-006); lock icon + tag text carry the state. */
+.tile.locked{cursor:not-allowed}
+.tile.locked .cover{color:var(--muted)}
+.tile.locked:hover{border-color:var(--line);box-shadow:none;transform:none}
+#congrats{max-width:min(380px,calc(100% - 32px));text-align:center;color:var(--text);margin:auto}
+#congrats::backdrop{background:rgba(37,32,27,.45)}
+@media (hover:none),(prefers-reduced-motion:reduce){#spot{display:none}}
+
+/* ---- registration/login.html — T9.1 theme A "Warm Split" ---- */
+/* Brand panel + form panel in one card; stacks <720px. DESIGN.md tokens only, flat (no gradient). */
+.login{min-height:calc(100vh - 36px);min-height:calc(100dvh - 36px);display:grid;place-items:center}
+.login-shell{display:grid;grid-template-columns:1.05fr 1fr;width:100%;max-width:880px;padding:0;overflow:hidden}
+.login-side{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:22px;padding:32px;
+  background:color-mix(in srgb,var(--primary) 8%,var(--surface));border-right:1px solid var(--line)}
+.login-side>*{position:relative;z-index:1}
+.login-side .brand .mark{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
+  background:var(--primary);color:var(--primary-ink)}
+.login-side .brand .mark svg{width:16px;height:16px}
+.login-side .kicker{margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.login-side .title{font-size:44px}
+.login-lede{margin:0;max-width:30ch;color:var(--muted)}
+/* decorative flat shapes, clipped by the panel */
+.login-side>i{position:absolute;z-index:0;pointer-events:none}
+.login-side .ls1{width:220px;height:220px;border-radius:50%;right:-80px;top:-70px;
+  border:2px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.login-side .ls2{width:120px;height:120px;border-radius:28px;right:30px;bottom:-50px;transform:rotate(18deg);
+  background:color-mix(in srgb,var(--primary) 12%,transparent)}
+/* "what to expect" rows reuse the checklist tick */
+.login-steps{list-style:none;margin:auto 0 0;padding:0;display:grid;gap:10px}
+.login-steps li{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--surface);
+  border:1px solid var(--line);border-radius:12px}
+.login-steps b{display:block;font-size:14px;line-height:1.3}
+.login-steps span{font-size:12px;color:var(--muted)}
+.login-steps .tick{flex:none;width:24px;height:24px;border-radius:99px;display:grid;place-items:center;
+  border:1.5px solid var(--line);color:var(--muted)}
+
+.login-form{display:flex;flex-direction:column;justify-content:center;padding:32px}
+.login-form h2{font-size:26px;letter-spacing:-.03em;line-height:1;margin:0 0 6px}
+.login-hint{margin:0 0 22px;color:var(--muted)}
+.login-alert{display:flex;font-size:12px;padding:6px 12px;margin:0 0 14px}
+.login-alert svg{flex:none;width:14px;height:14px}
+.login-field+.login-field{margin-top:14px}
+.login-form.has-error input{border-color:var(--accent)}
+.login-form .btn{width:100%;margin-top:18px}
+.login-form .btn svg{width:18px;height:18px;transition:transform .15s}
+.login-form .btn:hover svg,.login-form .btn:focus-visible svg{transform:translateX(3px)}
+.login-help{margin:18px 0 0;font-size:13px;text-align:center;color:var(--muted)}
+@media (max-width:720px){
+  .login-shell{grid-template-columns:1fr}
+  .login-side{border-right:0;border-bottom:1px solid var(--line);padding:22px}
+  .login-side .title{font-size:36px}
+  .login-steps{display:none}
+  .login-form{padding:22px}
+}
+
+#login-loading{position:fixed;inset:0;z-index:50;display:grid;place-items:center;
+  overflow:hidden;background:var(--bg);color:var(--text)}
+#login-loading[hidden]{display:none}
+#login-loading .wrap{display:grid;justify-items:center;text-align:center;padding:0 20px}
+/* .ld-ring, not the bare utility name: Tailwind would emit its 1px box-shadow for it */
+#login-loading .ld-ring{width:120px;height:120px;position:relative;display:grid;place-items:center}
+#login-loading svg{position:absolute;inset:0;transform:rotate(-90deg)}
+#login-loading .track{fill:none;stroke:var(--line);stroke-width:4}
+#login-loading .fill{fill:none;stroke:var(--primary);stroke-width:4;stroke-linecap:round;
+  stroke-dasharray:339;stroke-dashoffset:339;animation:ld-sweep 2.4s ease-in-out infinite}
+@keyframes ld-sweep{0%{stroke-dashoffset:339}60%,100%{stroke-dashoffset:64}}
+#login-loading .mark{width:54px;height:54px;border-radius:14px;background:var(--primary);
+  color:var(--primary-ink);display:grid;place-items:center;font-weight:700;font-size:20px;
+  animation:ld-pulse 2.4s ease-in-out infinite}
+@keyframes ld-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+#login-loading .orbit{position:absolute;inset:-14px;animation:ld-spin 3.2s linear infinite}
+#login-loading .orbit i{position:absolute;top:0;left:50%;width:8px;height:8px;margin-left:-4px;
+  border-radius:50%;background:var(--accent)}
+#login-loading .orbit:nth-of-type(2){animation-duration:4.6s;animation-direction:reverse}
+#login-loading .orbit:nth-of-type(2) i{background:var(--primary);opacity:.5}
+@keyframes ld-spin{to{transform:rotate(360deg)}}
+#login-loading .brand{font-weight:700;font-size:19px;letter-spacing:-.01em;margin-top:26px}
+#login-loading .msg{font-size:13px;margin:14px 0 1em;color:var(--muted)}  /* 1em = pre-Preflight UA <p> margin */
+/* Reduced motion: no travel, but keep an opacity heartbeat so the screen isn't dead */
+@media (prefers-reduced-motion:reduce){
+  #login-loading .orbit,#login-loading .mark{animation:none}
+  #login-loading .fill{animation:none;stroke-dashoffset:120}
+  #login-loading .msg{animation:ld-fade 1.4s ease-in-out infinite}
+}
+@keyframes ld-fade{0%,100%{opacity:.4}50%{opacity:1}}
+}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}

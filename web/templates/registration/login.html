@@ -1,33 +1,48 @@
 {% extends "base.html" %}
 {% block title %}Log in — Onboard{% endblock %}
 {% block body %}
-  <div id="login-bg" aria-hidden="true">
-    <i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i>
-  </div>
+  {# T9.1: theme A "Warm Split" — brand panel + form panel. No inline styles (SEC-068a). #}
+  <main class="login">
+  <div class="card login-shell">
+    <section class="login-side" aria-labelledby="login-title">
+      <i class="ls1" aria-hidden="true"></i><i class="ls2" aria-hidden="true"></i>
+      <div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Onboard</div>
+      <div>
+        <p class="kicker">New joiner portal</p>
+        <h1 class="title" id="login-title">Welcome <em>Onboard</em></h1>
+      </div>
+      <p class="login-lede">Your first weeks, one checklist. Read, watch, and pass short quizzes at your own pace.</p>
+      <ul class="login-steps" aria-label="What to expect">
+        <li><span class="tick" aria-hidden="true"></span><div><b>Read the handbook</b><span>PDFs and links</span></div></li>
+        <li><span class="tick" aria-hidden="true"></span><div><b>Watch the welcome videos</b><span>Short and to the point</span></div></li>
+        <li><span class="tick" aria-hidden="true"></span><div><b>Pass the quizzes</b><span>Retake anytime until you pass</span></div></li>
+      </ul>
+    </section>
 
-  <div style="display:flex;align-items:center;min-height:calc(100vh - 36px)">
-  <div class="card center" style="max-width:400px;padding:32px;position:relative;z-index:1">
-    <h1 class="title" style="margin-bottom:10px;text-align:center;font-size:44px">Welcome<br><em class="type">Onboard</em></h1>
-    <p style="color:var(--muted);margin:0 0 18px;text-align:center">Log in to continue your onboarding.</p>
-    {% if form.non_field_errors %}
-      {% for error in form.non_field_errors %}
-        <p class="tag todo" role="alert" style="margin-bottom:14px">{{ error }}</p>
-      {% endfor %}
-    {% endif %}
-    <form method="post" id="login-form">
+    <form method="post" id="login-form" class="login-form{% if form.non_field_errors %} has-error{% endif %}">
       {% csrf_token %}
-      <label for="id_username">Username</label>
-      {{ form.username }}
-      <label for="id_password" style="margin-top:14px">Password</label>
-      {{ form.password }}
-      <button class="btn primary" type="submit" style="width:100%;margin-top:18px">Log in</button>
+      <h2>Log in</h2>
+      <p class="login-hint">Use the account HR/IT sent you.</p>
+      {% for error in form.non_field_errors %}
+        <p class="tag todo login-alert" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>{{ error }}</p>
+      {% endfor %}
+      <div class="login-field">
+        <label for="id_username">Username</label>
+        {{ form.username }}
+      </div>
+      <div class="login-field">
+        <label for="id_password">Password</label>
+        {{ form.password }}
+      </div>
+      <button class="btn primary" type="submit">Log in<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <p class="login-help">Trouble logging in? Ask HR/IT to reset your password.</p>
     </form>
   </div>
-  </div>
+  </main>
 
   <div id="login-loading" hidden>{# COM-010: not aria-hidden, so role=status is announced #}
     <div class="wrap">
-      <div class="ring">
+      <div class="ld-ring">
         <svg viewBox="0 0 120 120" aria-hidden="true">
           <circle class="track" cx="60" cy="60" r="54"/>
           <circle class="fill"  cx="60" cy="60" r="54"/>
@@ -41,74 +56,6 @@
     </div>
   </div>
 
-  <style>
-  /* Decorative background: dot lattice + flat shapes (DESIGN.md tokens only) */
-  #login-bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
-  #login-bg::before{content:"";position:absolute;inset:0;
-    background-image:radial-gradient(color-mix(in srgb,var(--muted) 28%,transparent) 1.5px,transparent 1.6px);
-    background-size:22px 22px}
-  #login-bg i{position:absolute;display:block}
-  #login-bg .s1{width:280px;height:280px;border-radius:50%;top:-90px;left:-70px;
-    background:color-mix(in srgb,var(--primary) 10%,transparent)}
-  #login-bg .s2{width:160px;height:160px;border-radius:50%;right:-40px;top:18%;
-    border:2px solid color-mix(in srgb,var(--accent) 45%,transparent)}
-  #login-bg .s3{width:220px;height:64px;border-radius:99px;bottom:12%;left:8%;
-    background:color-mix(in srgb,var(--accent) 12%,transparent)}
-  #login-bg .s4{width:120px;height:120px;border-radius:28px;bottom:-30px;right:12%;transform:rotate(18deg);
-    background:color-mix(in srgb,var(--primary) 14%,transparent)}
-
-  /* ponytail: CSS-only typewriter — width in ch is approximate per font, tune 7ch if it clips */
-  .title .type{display:inline-block;vertical-align:bottom;overflow:hidden;white-space:nowrap;
-    border-right:2px solid var(--accent);width:7ch;
-    animation:tw-type 6s infinite,tw-caret .7s step-end infinite}
-  /* 0-1.1s type · 1.1-4.1s hold · 4.1-5.2s erase · 5.2-6s empty */
-  @keyframes tw-type{
-    0%{width:0;animation-timing-function:steps(7)}
-    18%,68%{width:7ch}
-    68.1%{animation-timing-function:steps(7)}
-    87%,100%{width:0}}
-  @keyframes tw-caret{50%{border-color:transparent}}
-  @media (prefers-reduced-motion:reduce){.title .type{animation:none;border-color:transparent}}
-
-  #login-loading{position:fixed;inset:0;z-index:50;display:grid;place-items:center;
-    overflow:hidden;background:var(--bg);color:var(--text)}
-  #login-loading[hidden]{display:none}
-  #login-loading .wrap{display:grid;justify-items:center;text-align:center;padding:0 20px}
-  #login-loading .ring{width:120px;height:120px;position:relative;display:grid;place-items:center}
-  #login-loading svg{position:absolute;inset:0;transform:rotate(-90deg)}
-  #login-loading .track{fill:none;stroke:var(--line);stroke-width:4}
-  #login-loading .fill{fill:none;stroke:var(--primary);stroke-width:4;stroke-linecap:round;
-    stroke-dasharray:339;stroke-dashoffset:339;animation:ld-sweep 2.4s ease-in-out infinite}
-  @keyframes ld-sweep{0%{stroke-dashoffset:339}60%,100%{stroke-dashoffset:64}}
-  #login-loading .mark{width:54px;height:54px;border-radius:14px;background:var(--primary);
-    color:var(--primary-ink);display:grid;place-items:center;font-weight:700;font-size:20px;
-    animation:ld-pulse 2.4s ease-in-out infinite}
-  @keyframes ld-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
-  #login-loading .orbit{position:absolute;inset:-14px;animation:ld-spin 3.2s linear infinite}
-  #login-loading .orbit i{position:absolute;top:0;left:50%;width:8px;height:8px;margin-left:-4px;
-    border-radius:50%;background:var(--accent)}
-  #login-loading .orbit:nth-of-type(2){animation-duration:4.6s;animation-direction:reverse}
-  #login-loading .orbit:nth-of-type(2) i{background:var(--primary);opacity:.5}
-  @keyframes ld-spin{to{transform:rotate(360deg)}}
-  #login-loading .brand{font-weight:700;font-size:19px;letter-spacing:-.01em;margin-top:26px}
-  #login-loading .msg{font-size:13px;margin-top:14px;color:var(--muted)}
-  /* Reduced motion: no travel, but keep an opacity heartbeat so the screen isn't dead */
-  @media (prefers-reduced-motion:reduce){
-    #login-loading .orbit,#login-loading .mark{animation:none}
-    #login-loading .fill{animation:none;stroke-dashoffset:120}
-    #login-loading .msg{animation:ld-fade 1.4s ease-in-out infinite}
-    @keyframes ld-fade{0%,100%{opacity:.4}50%{opacity:1}}
-  }
-  </style>
-
-  <script>
-  // ponytail: hold the POST 3s behind the overlay; no-JS falls through and posts normally
-  document.getElementById('login-form').addEventListener('submit', function (e) {
-    if (this.dataset.sent) return;          // let the delayed submit through
-    e.preventDefault();
-    this.dataset.sent = '1';
-    document.getElementById('login-loading').hidden = false;
-    setTimeout(() => this.submit(), 3000);
-  });
-  </script>
+{% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'js/login.js' %}" defer></script>
 {% endblock %}

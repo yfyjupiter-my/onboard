@@ -1,9 +1,12 @@
 <header class="topbar">
   <a class="brand" href="{% url 'home' %}">
-    <span class="mark">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+    {% with u=request.user %}{# T6.19: initials avatar + name + email; all values autoescaped #}
+    <span class="avatar" aria-hidden="true">{% if u.first_name and u.last_name %}{{ u.first_name|slice:":1"|upper }}{{ u.last_name|slice:":1"|upper }}{% elif u.first_name or u.last_name %}{{ u.first_name|default:u.last_name|slice:":2"|upper }}{% else %}{{ u.get_username|slice:":2"|upper }}{% endif %}</span>
+    <span class="ident">
+      <span class="who">{{ u.get_full_name|default:u.get_username }}</span>
+      {% if u.email %}<span class="mail">{{ u.email }}</span>{% endif %}
     </span>
-    <span class="greet"><small>Welcome back</small><span class="who">{{ request.user.get_username }}</span></span>
+    {% endwith %}
   </a>
   <span class="spacer"></span>
   {% if topbar %}<span class="count">{{ topbar.done }} of {{ topbar.total }} complete</span>{% endif %}

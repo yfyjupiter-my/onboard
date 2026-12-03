@@ -223,10 +223,13 @@ class NoQuizViewTests(TestCase):
         # COM-022
         img = Material.objects.create(title="Org chart", type=Material.IMAGE, file="materials/o.png")
         self.assertContains(self.client.get(reverse("material", args=[img.pk])), 'alt="Org chart"')
-        # ROB-017: a failed image must hide the "Loading" dots (failed lives in the card scope the hint reads)
+        # ROB-017 / T8.3: material.js gates the image; its failure alert starts hidden and the
+        # button starts disabled server-side, so no-JS never shows a false "complete".
         resp = self.client.get(reverse("material", args=[img.pk]))
-        self.assertContains(resp, 'x-data="{ reviewed: false, failed: false }"')
-        self.assertContains(resp, 'x-show="!reviewed && !failed"')
+        self.assertContains(resp, 'data-gate="image"')
+        self.assertContains(resp, 'id="img-failed" role="alert" hidden')
+        self.assertContains(resp, 'id="mc-btn" class="btn primary" disabled')
+        self.assertContains(resp, "/static/js/material.")
         img.description = "CEO at top, three teams below"
         img.save()
         self.assertContains(self.client.get(reverse("material", args=[img.pk])), 'alt="CEO at top, three teams below"')
@@ -276,6 +279,27 @@ class TopbarProgressTests(TestCase):
         JoinerProgress.objects.create(user=user, material=Material.objects.get(title="B"),
                                       status=JoinerProgress.COMPLETED)
         self.assertContains(self.client.get(reverse("home")), 'id="congrats"')
+
+    def test_topbar_shows_avatar_name_email(self):
+        # T6.19: initials avatar + full name + email; username fallback; values escaped.
+        user = User.objects.create_user("j11", password="pw-testing-123", first_name="Ann",
+                                        last_name="<script>x</script>", email="ann@example.test")
+        self.client.force_login(user)
+        resp = self.client.get(reverse("home"))
+        self.assertContains(resp, '<span class="avatar" aria-hidden="true">A&lt;</span>', html=False)
+        self.assertContains(resp, "Ann &lt;script&gt;x&lt;/script&gt;")
+        self.assertContains(resp, '<span class="mail">ann@example.test</span>', html=False)
+        self.assertNotContains(resp, "<script>x</script>")
+        bare = User.objects.create_user("lee", password="pw-testing-123")
+        self.client.force_login(bare)
+        resp = self.client.get(reverse("home"))
+        self.assertContains(resp, '<span class="avatar" aria-hidden="true">LE</span>', html=False)
+        self.assertContains(resp, '<span class="who">lee</span>', html=False)
+        self.assertNotContains(resp, 'class="mail"')
+        solo = User.objects.create_user("j12", password="pw-testing-123", first_name="maya")
+        self.client.force_login(solo)
+        resp = self.client.get(reverse("home"))
+        self.assertContains(resp, '<span class="avatar" aria-hidden="true">MA</span>', html=False)
 
 
 @override_settings(SECURE_SSL_REDIRECT=False)

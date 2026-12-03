@@ -82,6 +82,7 @@ Status: ✅ Resolved
 Action Needed: **CDN-less is not required** but a node build is out of scope. Vendor pinned static files into `web/static/`:
 - **Tailwind** via the standalone **Tailwind CLI** at build time → one `output.css` committed/collected (no node in the running container). `ponytail:` if the CLI step is friction, fall back to the Play CDN `<script>` for MVP and note it.
 - **htmx** + **Alpine.js**: vendored minified JS in `web/static/vendor/`, served by whitenoise/nginx. No CDN dependency at runtime (works behind the tunnel offline).
+- **Superseded 2026-12-03 (Phase 8):** htmx + Alpine removed and replaced by vanilla JS in `web/static/js/`. Tailwind v4 is now built for real: a pinned, checksum-verified standalone CLI runs in a `web/Dockerfile` stage and compiles `web/assets/tailwind.css` into `static/css/app.css` (generated, not committed). PDF.js stays vendored.
 
 ---
 
@@ -94,6 +95,7 @@ Action Needed: **whitenoise** middleware serves Django static (`collectstatic` i
 P9: htmx + Django CSRF
 Status: ✅ Resolved
 Action Needed: Add `hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'` on `<body>` (or the htmx-enabled form). Keep `{% csrf_token %}` in real `<form>`s. No custom middleware.
+**Superseded 2026-12-03 (Phase 8):** htmx was removed, so `hx-headers` is gone. CSRF comes only from `{% csrf_token %}` in each form.
 
 ---
 

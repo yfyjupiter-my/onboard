@@ -576,3 +576,56 @@ Out of scope, noted: host `0.0.0.0:8000` is another Compose project (`dimension_
 Carry-forward: SEC-006 (login throttle / Cloudflare Access at go-live), SEC-035a (`DJANGO_HTTPS=False` — now only `.env`), SEC-036a, SEC-041b / SEC-054a (strict `script-src`), SEC-048a.
 
 Gate: **PASS**. No blocker. SEC-060a + SEC-062a fixed; open: carry-forwards above.
+
+## QA check — T6.19 topbar profile (2026-12-03)
+
+SEC-063: topbar name/email/initials output escaping
+Verdict: ✅ Correct
+Action Needed: None. `_topbar.html` prints `first_name`, `last_name`, `get_full_name`, `get_username` and `email` through Django autoescape only (no `|safe`, no `mark_safe`, no inline JS or attributes built from them). `test_topbar_shows_avatar_name_email` stores `<script>x</script>` as a last name and confirms it renders escaped in both the name and the initials (`A&lt;`).
+
+SEC-064: data exposure and new surface
+Verdict: ✅ Correct
+Action Needed: None. The topbar shows only the logged-in user's own name and email, from `request.user` (no lookup by id, no other user's data). No new view, URL, model, migration, upload, dependency or external request (initials avatar, no Gravatar). CSP/nginx unchanged.
+
+Gate: **PASS**.
+
+## Phase 8 audit gate — vanilla JS + Tailwind build (2026-12-03)
+
+SEC-065: Tailwind CLI supply chain
+Verdict: ✅ Correct
+Action Needed: None. `web/Dockerfile` stage `css` fetches `tailwindcss-linux-x64` **v4.3.5** with `ADD --checksum=sha256:e47695ce…d6cc`; the hash matches the release's `sha256sums.txt` and the GitHub asset digest. A tampered or changed binary fails the build. The binary stays in the build stage, and only the compiled `app.css` is copied into the runtime image. To bump it, change both ARGs together.
+
+SEC-066: strict `script-src` (closes SEC-041b / SEC-054a)
+Verdict: ✅ Correct
+Action Needed: None. nginx CSP is now `script-src 'self'; worker-src 'self'` plus the SEC-041a set. Alpine and htmx are removed, every inline `<script>` and `on*=` handler moved to `static/js/{material,checklist,login}.js`, and PDF.js runs with `isEvalSupported:false`. Django admin has no inline scripts. Headless Chromium on login, checklist, PDF material and admin login showed **0 CSP violations and 0 console errors**.
+
+SEC-067: new JS sinks
+Verdict: ✅ Correct
+Action Needed: None. `material.js` writes only `textContent`, `hidden`, `disabled` and `data-*` (no `innerHTML`). It reads URLs from server-rendered, autoescaped `data-*` attributes, so `escapejs` is no longer needed. The dynamic `import()` of PDF.js is also limited by `script-src 'self'`. Capture listeners act only on `[data-gate]` elements.
+
+SEC-068: `style-src` still open
+Verdict: ⚠️ Pending
+Action Needed: **SEC-068a** — templates still carry inline `style=""` attributes. Add `style-src 'self'` once the Tailwind Plus restyle has replaced them. Low risk, because there is no script execution path.
+
+SEC-069: no-JS Mark complete
+Verdict: ✅ Correct (behaviour change, noted)
+Action Needed: None. The button is now server-rendered `disabled`. Before, a joiner without JS got an enabled button, because Alpine never bound `:disabled`. The gate stays client-side UX only (D8), and the server rules are unchanged.
+
+Gate: **PASS**. Open: SEC-068a, plus carry-forwards SEC-006, SEC-035a, SEC-036a, SEC-048a.
+
+## T9.1 audit gate — login restyle, theme A (2026-12-03)
+
+SEC-070: login form and CSRF unchanged
+Verdict: ✅ Correct
+Action Needed: None. The change is template + CSS only. The form still posts to Django's `LoginView` with `{% csrf_token %}`. `#login-form` and `login.js` are unchanged, and `next` is still read by `LoginView` from the query string. Live: GET `/login/` 200 with token; a bad login returns 200 with the generic Django error (no username enumeration), auto-escaped inside the `role="alert"` tag.
+
+SEC-071: no new surface, no external resources
+Verdict: ✅ Correct
+Action Needed: None. No new views, inputs, endpoints or JS. Icons are inline SVG and fonts stay vendored, so the rendered page has 0 `http(s)://` references. CSP header unchanged (`script-src 'self'` …).
+
+SEC-072: SEC-068a progress
+Verdict: ⚠️ Pending
+Action Needed: **SEC-068a** — `login.html` now has 0 inline `style=""` attributes. Still left: checklist 12, material 10, result 10, quiz 7, `_topbar` 2. Add `style-src 'self'` once those screens are restyled.
+
+Gate: **PASS**. Open: SEC-068a (other screens).
+

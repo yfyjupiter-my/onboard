@@ -92,3 +92,19 @@ Action Needed: The column, its help text (mentions a field HR no longer sees), t
 CODE-012: exclude placement and page render
 Verdict: ✅ Correct
 Action Needed: None. The add and change pages return 200 without the row, and the `url`/file widgets are unaffected. `check` passes; `core` tests OK.
+
+## Phase 8 audit gate — vanilla JS + Tailwind build (2026-12-03)
+
+CODE-013: generated CSS vs source
+Verdict: ✅ Correct
+Action Needed: None. The source is `web/assets/tailwind.css`. `static/css/app.css` is generated, listed in `.gitignore` and in `web/.dockerignore`, so a stale local copy can never ship. Since `source(none)` plus explicit `@source` (templates, `core/templates`, `static/js`) are used, the 1.7 MB PDF.js bundle is never scanned. The output is about 22 KB minified, and font `url()`s are hashed by the manifest.
+
+CODE-014: legacy element rules leak into future Tailwind Plus markup
+Verdict: ⚠️ Pending
+Action Needed: **CODE-014a** — `@layer base` keeps the old `input{height:42px;width:100%…}`, `label{…}` and `a{underline}` rules so the current screens look the same. Tailwind Plus form markup sets these properties with utilities, which win, but it may also inherit unset properties from them (for example checkbox height). Scope or remove these rules per screen during the restyle.
+
+CODE-015: tests
+Verdict: ✅ Correct
+Action Needed: None. Alpine-string assertions were replaced with `data-gate`, `#img-failed hidden`, `#mc-btn disabled` and the `material.js` include. 46/46 pass. A browser run confirmed: PDF stays locked until scrolled to the end and then unlocks; a good image unlocks; a broken image shows the alert and stays locked; a broken video and an iframe load unlock (D9 behaviour unchanged).
+
+Gate: **PASS**. Open: CODE-014a (restyle phase).

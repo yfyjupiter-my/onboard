@@ -142,6 +142,9 @@ Small changes requested after the 6 phases closed. Each is done + tested; no pha
 - ✅ **T6.18** **Kuala Lumpur timezone (user request)** — `TIME_ZONE = "Asia/Kuala_Lumpur"` in `web/onboard/settings.py` (`USE_TZ=True` unchanged, so Postgres keeps UTC and only rendering shifts): admin Joiners **Last Login / Completion** and the joiner detail timestamps show +08:00. Joiner CSV export writes `localtime(p.completed_at).isoformat()` (`web/core/admin.py`) instead of the stored UTC value. No migration; image rebuild required (code is baked in, restart alone keeps the old settings).
   - Acceptance: `manage.py test core` 44/44 (new `test_export_timestamps_are_local`: stored 00:30Z → `2026-09-22T08:30:00+08:00`); live DB check — `chris.goh` last login `2026-09-22 01:28Z` renders `Sept. 22, 2026, 9:28 a.m.`, export row shows `2026-09-14T15:49:45+08:00`.
 
+- ✅ **T6.19** **Topbar profile: initials avatar + name + email (user request)** — `_topbar.html`: the brand tick + "Welcome back / username" is replaced by a 36px teal initials avatar (first+last initial, else first 2 of username), full name (fallback username) and email (omitted when blank). Template-only, autoescaped; no model, migration or external request. CSS: `.topbar .avatar/.ident/.mail` in `app.css`; ping + T6.9 burst pop move from `.mark` to `.avatar`; email visually hidden <560px (COM-014 pattern). Fix (2026-12-03): when only one name is set, the avatar uses its first 2 letters instead of a single initial. DESIGN.md §4 gains an Avatar entry.
+  - Acceptance: `manage.py test core` passes incl. new `test_topbar_shows_avatar_name_email` (initials, name, email, username fallback, `<script>` escaped); live render for real users (initials CH/JC, name, email); short SEC + COM audit PASS (SEC-063/064, COM-038/039). Visual check in a browser pending the user.
+
 ## Phase 7 — Multi-country rollout (VN / TH / ID) — 🗑️ REMOVED 2026-11-23 (user request)
 > Removed in full: `web-vn/-th/-id`, nginx `/<cc>/` routes, `env/`, URL prefix/cookies, i18n (locale files, toggle, `InstanceLocaleMiddleware`, `{% translate %}`). Country DBs/roles/buckets/users dropped (were empty). Malaysia-only again. Items below kept as history; COM-035a/036a, SEC-047a/048a no longer apply.
 
@@ -161,3 +164,35 @@ One instance per country on shared infra (plan approved 2026-10-12): one image, 
   - Done: README "Countries (Phase 7)" (URL/container/DB/bucket table, env files, per-country admins, draft-translation review, outer proxy only forwards to nginx, domain switch updates **every** env file + Access on all four admin paths, `restart nginx` after template edits, memory note) + "Add another country" runbook; backup adds `roles.sql` + `db_<cc>.sql` (`--create`), restore re-revokes CONNECT on `onboard`/`postgres`. Backup commands dry-run verified.
 - ✅ **T7.6** **Phase 7 audit gate** — Security (cross-instance isolation) + Compliance (i18n/a11y) → `SEC-AUDIT.md` / `COM-AUDIT.md`; D18 in `finalize.md`; `STATUS.md` updated.
   - Done: SEC-044–051 (gate PASS; open SEC-047a per-country hostnames later, SEC-048a scope Malaysia creds, SEC-051a), COM-032–037 (code PASS; go-live blockers COM-035a, COM-036a). D18 added.
+
+---
+
+## Phase 8 — Vanilla JS + Tailwind build (prep for Tailwind Plus UI) — ✅ DONE
+User decision 2026-12-03: keep Django server-rendered templates, drop htmx (vendored but unused beyond `hx-headers`) + Alpine, keep vendored PDF.js, build Tailwind v4 with the **standalone CLI** in a Docker stage (no Node, no CDN). Restyling screens with Tailwind Plus is a follow-up, one screen per task.
+
+- ✅ **T8.1** Tailwind build — multi-stage `web/Dockerfile` downloads a pinned `tailwindcss-linux-x64` v4 binary, verifies SHA256, compiles `web/assets/tailwind.css` → `static/css/app.css` (minified); runtime image has no binary. `@theme` maps DESIGN.md tokens; existing `app.css` rules move into the input unchanged so the UI does not regress. Generated `app.css` gitignored.
+  - Acceptance: `docker compose build web` passes checksum; served `app.css` contains tokens + used utilities; pages look unchanged.
+  - Done: v4.3.5 via `ADD --checksum` (sha256 matches the release's `sha256sums.txt`); `source(none)` + explicit `@source`; ~22 KB output. Preflight fixes: `a` underline restored, `#congrats{margin:auto}` (dialog centring), `my-4` on 3 `<p>`s.
+  - Review fix (2026-12-03): login spinner `.ring` → `.ld-ring` (bare `ring` matched the Tailwind utility → 1px box); Preflight-lost `<p>` margins restored on login alert (`1em 0 14px`) and loading `.msg` (`14px 0 1em`).
+- ✅ **T8.2** Remove htmx + Alpine — delete both vendor files; `base.html` drops their `<script>` tags + `hx-headers`, gains `{% block scripts %}`. CSRF stays via `{% csrf_token %}`.
+- ✅ **T8.3** `static/js/material.js` (ES module) replaces Alpine + inline PDF.js script; config via `data-*`; ports scroll-to-end, fits-without-scroll unlock, ROB-004 messages, iframe/img/video load/error/ended, ROB-009 race. Server-rendered default = button `disabled`, hint visible. *Deviation (recorded 2026-12-03):* shipped as a classic script (IIFE), not an ES module, loaded in `<head>` without `defer` via a new `{% block head_scripts %}` in `base.html`. Modules are always deferred, so load/error/ended could fire before the capture listeners attach (ROB-009).
+- ✅ **T8.4** Extract inline scripts/styles — `checklist.js`, `login.js`; inline `<style>` blocks move into `assets/tailwind.css`.
+- ✅ **T8.5** CSP (closes SEC-041b) — `script-src 'self'` (+ `worker-src 'self'`) on joiner routes; `/admin/` verified working.
+  - Done: applied site-wide (Django admin has no inline scripts). `style-src` left open until inline `style=""` attributes are gone (SEC-068a). Headless Chromium: 0 CSP violations. Deviation: the planned `static/js/app.js` was not created because no page needed shared JS.
+- ✅ **T8.6** Tests — replace Alpine-string assertions in `core/tests.py` with the new markup. No new test files.
+- ✅ **T8.7** Phase 8 audit gate — Security + Code Quality → `SEC-AUDIT.md` / `CODE-AUDIT.md`; update `STATUS.md`, `README.md`, `prd.md`, `finalize.md`, `DESIGN.md`.
+  - Done: SEC-065–069, CODE-013–015, gate **PASS**. Open: SEC-068a (`style-src`), CODE-014a (legacy base rules), both for the restyle phase. Tests 46/46.
+
+**Next:** restyle screens with Tailwind Plus one at a time (login → checklist → material → quiz → result), clearing SEC-068a / CODE-014a as each screen is done.
+
+---
+
+## Phase 9 — Screen restyle (one screen per task)
+User decision 2026-12-03: restyle joiner screens one at a time from reviewed playgrounds; tokens stay in DESIGN.md / `web/assets/tailwind.css`.
+
+- ✅ **T9.1** **Login — theme A "Warm Split"** (picked from `login-theme-a.html`). `registration/login.html`: two-column card — brand panel (brand mark + wordmark, amber "New joiner portal" kicker, "Welcome *Onboard*" title, one-line intro, 3-step "what to expect" list in checklist-tick style) + form panel ("Log in" heading, hint, username/password, full-width primary button with arrow icon, HR/IT help line). Stacks below 720px and hides the steps. Current Warm Welcome tokens and fonts, no token change. Keeps the Django `LoginView` form, `{% csrf_token %}`, `#login-form`, `login.js` and the `#login-loading` overlay unchanged. Error = `.tag.todo` with an icon, `role="alert"` (COM-011), plus an accent border on the inputs. No inline `style=""` on the page (SEC-068a progress). Old login CSS (`#login-bg` dot lattice, typewriter) is removed from `assets/tailwind.css`.
+  - Copy: no hard-coded quiz pass mark (`Quiz.pass_mark` is set per quiz).
+  - Acceptance: tests pass; login works (good → checklist, bad → alert); no horizontal scroll at 390px; text ≥4.5:1; DESIGN.md login entry updated.
+  - Done: 46/46 tests; live `/login/` 200, bad login → alert + `has-error`; desktop + 390px screenshots match `login-theme-a.html`; 0 inline styles on the page. Follow-up: all 3 step ticks empty (user request).
+- ✅ **T9.2** Audit gate for T9.1 — Security + Compliance/Accessibility → `SEC-AUDIT.md` / `COM-AUDIT.md`; update `STATUS.md`.
+  - Done: SEC-070–072, COM-040–042, gate **PASS**. Open: SEC-068a (remaining screens).

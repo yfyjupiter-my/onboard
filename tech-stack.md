@@ -12,7 +12,7 @@ Onboard is an employee onboarding portal. HR/IT staff publish materials (PDF, vi
 | Framework | Django 5.2.4, gunicorn 23 (3 workers, 120s timeout) |
 | Database | Postgres 16 (alpine), connected via psycopg 3 and dj-database-url |
 | Object storage | MinIO (`pgsty/minio:RELEASE.2026-08-04T00-00-00Z`), accessed via django-storages[s3] and boto3 |
-| Frontend | Django templates, with htmx, Alpine.js and PDF.js stored in the repo (no CDN) |
+| Frontend | Django templates, Tailwind v4 (standalone CLI at build), vanilla JS, PDF.js stored in the repo (no CDN) |
 | Static files | whitenoise, plus fonts kept locally under `static/fonts/` |
 | Proxy | nginx:alpine on host port `:8001` |
 | Infra | Docker Compose, four services on one host |
@@ -41,7 +41,7 @@ Browser ──:8001──► nginx ──/──────► web (Django/guni
   - `middleware.py`: `SplitSessionMiddleware`, which keeps admin and frontend sessions separate.
   - `management/commands/ensure_bucket.py`, plus 11 migrations.
 - `web/templates/`: the joiner UI (login, checklist, material, quiz, result, topbar) and admin overrides.
-- `web/static/`: hand-written `app.css` built from `DESIGN.md`, plus the bundled JavaScript and fonts.
+- `web/assets/tailwind.css`: Tailwind source (DESIGN.md tokens). `web/static/`: generated `app.css`, vanilla JS (`js/`), PDF.js (`vendor/`) and fonts.
 - `nginx/default.conf.template`: the nginx config, filled in from environment variables (only `MINIO_BUCKET` is substituted), with a baseline CSP, `nosniff`, and Docker DNS re-resolution.
 - Root docs: `prd.md`, `finalize.md` (P1–P15 plus decisions D1–D17), `TASKS.md`, `STATUS.md`, `DESIGN.md`, and six `*-AUDIT.md` files.
 - Root HTML files (`wireframe`, `themes`, `mockup`, `cursor`, `ribbon` and others) are design playgrounds and are not part of the app.

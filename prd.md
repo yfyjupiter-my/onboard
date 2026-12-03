@@ -60,7 +60,7 @@ Not applicable — this platform has no AI/LLM component. (Quizzes are static, a
 
 ### Tech Stack
 - **Backend/Admin**: Django (Python), using Django's built-in admin for content and user management.
-- **Frontend**: Django server-rendered templates + **htmx** (no-reload quiz submit / progress updates via HTML fragments) + **Tailwind CSS** for styling + **Alpine.js** for small client-side flourishes. No SPA, no separate API layer, no node runtime in production. HR/IT UI is Django admin (not rebuilt).
+- **Frontend**: Django server-rendered templates + **Tailwind CSS v4** (standalone CLI at image build; UI designed with Tailwind Plus HTML components) + **vanilla JS** in static files + vendored **PDF.js**. No htmx/Alpine (removed in Phase 8, 2026-12-03). No SPA, no separate API layer, no node runtime in production. HR/IT UI is Django admin (not rebuilt).
 - **Database**: PostgreSQL — users, materials metadata, quizzes, questions, completion records.
 - **Object Storage**: MinIO (self-hosted, S3-compatible) — actual file bytes (PDFs, videos, images).
 - **Deployment**: Docker Compose on a single on-premise Ubuntu 22.04 server, published online via Cloudflare Tunnel under the company's own domain.
@@ -95,7 +95,7 @@ Not applicable — this platform has no AI/LLM component. (Quizzes are static, a
 
 ### URL Routes
 
-Server-rendered Django views — **no JSON/REST API layer**. All routes are session-authenticated (Django cookie); htmx POSTs hit ordinary view URLs that return HTML fragments, not JSON.
+Server-rendered Django views — **no JSON/REST API layer**. All routes are session-authenticated (Django cookie); forms POST to ordinary view URLs that return full HTML pages, not JSON.
 
 | Route | Method | Access | Purpose |
 |---|---|---|---|

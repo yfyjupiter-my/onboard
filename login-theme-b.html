@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login redesign — B · Calm Slate · Onboard playground</title>
+<style>
+/* Playground only — not shipped. Reuses the live components from web/assets/tailwind.css
+   (.card, .btn primary/ghost, label+input, .tag, .title + <em> accent, .brand, login bg shapes,
+   #login-loading ring). Each theme only swaps tokens + layout. Fonts are the vendored local files. */
+@font-face{font-family:Inter;src:url(web/static/fonts/inter.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Bricolage Grotesque";src:url(web/static/fonts/bricolage.woff2) format("woff2");font-weight:200 800;font-display:swap}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:400 16px/1.6 Inter,system-ui,sans-serif;background:#e9e6e1;color:#25201b}
+
+/* ---------- playground chrome ---------- */
+.pg{position:sticky;top:0;z-index:100;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;
+  padding:12px 18px;background:#fff;border-bottom:1px solid #ddd6cb}
+.pg b{font-weight:700}
+.pg .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pg .lbl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6f6457}
+.pg button{height:36px;padding:0 12px;border-radius:10px;border:1px solid #ddd6cb;background:#fff;
+  font:600 13px Inter,system-ui,sans-serif;color:#25201b;cursor:pointer}
+.pg button[aria-pressed="true"]{background:#25201b;color:#fff;border-color:#25201b}
+.pg button:focus-visible{outline:2px solid #a84e08;outline-offset:2px}
+.note{max-width:1100px;margin:16px auto 0;padding:0 18px;font-size:14px;color:#4b4339}
+.note h2{font:800 22px/1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.03em;margin:0 0 6px}
+.note ul{margin:6px 0 0;padding-left:18px}
+
+.stage{display:flex;justify-content:center;padding:18px}
+.frame{container-type:inline-size;position:relative;width:100%;max-width:1100px;min-height:680px;
+  overflow:hidden;border-radius:14px;box-shadow:0 1px 0 #ddd6cb,0 10px 30px rgba(0,0,0,.08);transition:max-width .2s}
+.frame.mobile{max-width:390px;min-height:780px}
+.theme{display:none;min-height:inherit}
+.theme.on{display:block}
+
+/* ---------- shared components (copied from tailwind.css, token-driven) ---------- */
+.screen{position:relative;min-height:inherit;background:var(--bg);color:var(--text);padding:18px;
+  display:flex;flex-direction:column}
+.screen .title{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;letter-spacing:-.04em;
+  line-height:.95;margin:0;font-optical-sizing:auto;text-wrap:balance}
+.screen .title em{font-style:normal;font-weight:500;color:var(--primary)}
+.screen label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.screen input{height:42px;width:100%;padding:0 12px;border:1px solid var(--line);border-radius:9px;
+  background:var(--surface);color:var(--text);font:inherit;transition:border-color .15s,box-shadow .15s}
+.screen input:focus{outline:none;border-color:var(--primary);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 22%,transparent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;
+  border-radius:10px;font:600 14px Inter,system-ui,sans-serif;border:1px solid transparent;cursor:pointer;
+  text-decoration:none;transition:background .15s,border-color .15s,filter .15s}
+.btn.primary{background:var(--primary);color:var(--primary-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--text)}
+.btn.ghost:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn svg{width:18px;height:18px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 12px;
+  border-radius:99px;border:1px solid}
+.tag.todo{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);
+  border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.tag.done{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent);
+  border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.tag svg{width:14px;height:14px;flex:none}
+.alert{display:flex;margin:0 0 14px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--text)}
+.brand .mark{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
+  background:var(--primary);color:var(--primary-ink)}
+.brand .mark svg{width:16px;height:16px}
+.kicker{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
+.field+.field{margin-top:14px}
+.sub{color:var(--muted);margin:0}
+.help{font-size:13px;color:var(--muted);margin:16px 0 0;text-align:center}
+.help a{color:var(--primary)}
+.err .alert{display:flex}
+.alert{display:none}
+.err input.pw{border-color:var(--accent)}
+
+/* Loading overlay — same ring as #login-loading, scoped to the frame */
+.loading{position:absolute;inset:0;z-index:50;display:none;place-items:center;background:var(--bg);color:var(--text)}
+.loading.on{display:grid}
+.loading .in{display:grid;justify-items:center;text-align:center}
+.ld-ring{width:120px;height:120px;position:relative;display:grid;place-items:center}
+.ld-ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ld-ring .track{fill:none;stroke:var(--line);stroke-width:4}
+.ld-ring .fill{fill:none;stroke:var(--primary);stroke-width:4;stroke-linecap:round;
+  stroke-dasharray:339;stroke-dashoffset:339;animation:ld-sweep 2.4s ease-in-out infinite}
+@keyframes ld-sweep{0%{stroke-dashoffset:339}60%,100%{stroke-dashoffset:64}}
+.ld-ring .mk{width:54px;height:54px;border-radius:14px;background:var(--primary);color:var(--primary-ink);
+  display:grid;place-items:center;font-weight:700;font-size:20px;animation:ld-pulse 2.4s ease-in-out infinite}
+@keyframes ld-pulse{50%{transform:scale(1.06)}}
+.ld-ring .orbit{position:absolute;inset:-14px;animation:ld-spin 3.2s linear infinite}
+.ld-ring .orbit i{position:absolute;top:0;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--accent)}
+@keyframes ld-spin{to{transform:rotate(360deg)}}
+.loading .nm{font-weight:700;font-size:19px;margin-top:26px}
+.loading .msg{font-size:13px;margin:14px 0 0;color:var(--muted)}
+
+/* =====================================================================
+   THEME B — Calm Slate (dark)  · centred card on dot lattice
+   ===================================================================== */
+.t-b{--bg:#11161c;--surface:#19202a;--text:#e8ecf1;--muted:#a3adba;--primary:#2dd4bf;--primary-ink:#06201d;
+  --accent:#f5a524;--line:#2a3340;--ok:#2dd4bf;--radius:18px;--shadow:0 1px 0 rgba(255,255,255,.03)}
+.t-b .screen{align-items:center;justify-content:center;overflow:hidden}
+.t-b .lattice{position:absolute;inset:0;pointer-events:none;
+  background-image:radial-gradient(color-mix(in srgb,var(--muted) 22%,transparent) 1.5px,transparent 1.6px);background-size:22px 22px}
+.t-b .orb{position:absolute;pointer-events:none}
+.t-b .o1{width:320px;height:320px;border-radius:50%;left:-110px;top:-120px;background:color-mix(in srgb,var(--primary) 10%,transparent)}
+.t-b .o2{width:180px;height:180px;border-radius:50%;right:-50px;bottom:12%;border:2px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+.t-b .o3{width:200px;height:58px;border-radius:99px;left:8%;bottom:8%;background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.t-b .top{position:absolute;top:18px;left:18px;right:18px;display:flex;align-items:center;z-index:1}
+.t-b .top .spacer{flex:1}
+.t-b .top .tag{font-size:11px}
+.t-b .card{position:relative;z-index:1;width:100%;max-width:400px;padding:32px}
+.t-b .card .title{font-size:44px;text-align:center;margin-bottom:10px}
+.t-b .card .sub{text-align:center;margin-bottom:22px}
+.t-b .card .btn{width:100%;margin-top:18px}
+.t-b .divider{display:flex;align-items:center;gap:10px;margin:18px 0 0;font-size:12px;color:var(--muted)}
+.t-b .divider::before,.t-b .divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.t-b .card .btn.ghost{margin-top:12px}
+@container (max-width:480px){.t-b .card{padding:24px}.t-b .card .title{font-size:38px}}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="pg" role="toolbar" aria-label="Playground controls">
+  <b>Login redesign — B · Calm Slate</b>
+  <div class="grp"><span class="lbl">Viewport</span>
+    <button data-vp="desktop" aria-pressed="true">Desktop</button>
+    <button data-vp="mobile" aria-pressed="false">390px</button>
+  </div>
+  <div class="grp"><span class="lbl">State</span>
+    <button id="t-err" aria-pressed="false">Error</button>
+    <button id="t-load" aria-pressed="false">Loading</button>
+  </div>
+</div>
+
+<div class="note" id="desc"></div>
+
+<div class="stage"><div class="frame" id="frame">
+
+
+<!-- ================= THEME B ================= -->
+<section class="theme t-b on" data-t="b" aria-label="Theme B">
+  <div class="screen">
+    <div class="lattice" aria-hidden="true"></div>
+    <i class="orb o1" aria-hidden="true"></i><i class="orb o2" aria-hidden="true"></i><i class="orb o3" aria-hidden="true"></i>
+    <div class="top">
+      <div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Onboard</div>
+      <span class="spacer"></span>
+      <span class="tag done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Secure sign-in</span>
+    </div>
+    <form class="card" onsubmit="return false">
+      <h1 class="title">Welcome<br><em>Onboard</em></h1>
+      <p class="sub">Log in to continue your onboarding.</p>
+      <p class="tag todo alert" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>Please enter a correct username and password.</p>
+      <div class="field"><label for="b-u">Username</label><input id="b-u" autocomplete="username"></div>
+      <div class="field"><label for="b-p">Password</label><input id="b-p" class="pw" type="password" autocomplete="current-password"></div>
+      <button class="btn primary" type="submit">Log in</button>
+      <p class="divider">New here?</p>
+      <p class="help" style="margin-top:10px">Your account is created by HR/IT on your first day.</p>
+    </form>
+  </div>
+</section>
+
+
+<!-- shared loading overlay (same markup as #login-loading) -->
+<div class="loading" id="loading">
+  <div class="in">
+    <div class="ld-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="54"/><circle class="fill" cx="60" cy="60" r="54"/></svg>
+      <div class="orbit" aria-hidden="true"><i></i></div><div class="mk" aria-hidden="true">O</div></div>
+    <div class="nm">Onboard</div>
+    <p class="msg" role="status">Signing you in…</p>
+  </div>
+</div>
+
+</div></div>
+
+<script>
+const DESC = {
+  a: ['A · Warm Split', 'Keeps the current Warm Welcome palette and fonts (no token change). Two-column card: a brand panel with the title and a 3-step "what to expect" preview built from the checklist tick rows, and the form on the right. Stacks on mobile and hides the steps.'],
+  b: ['B · Calm Slate (dark)', 'Dark palette from themes.html Calm Slate (bright teal on slate, amber accent). Same centred card and Welcome / Onboard title as today, on the dot lattice and flat shapes, with a slim brand bar on top. Closest to the current layout.'],
+  c: ['C · Corporate Trust', 'Cool blue palette and a smaller 12px radius. Branded top bar with a primary rule, a large headline at left, and a plain form card at right. Feels like an internal company portal; most restrained motion.']
+};
+const frame = document.getElementById('frame'), desc = document.getElementById('desc');
+const press = (sel, on) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', b === on));
+function show(t){
+  document.querySelectorAll('.theme').forEach(s => s.classList.toggle('on', s.dataset.t === t));
+  const d = DESC[t];
+  // themes share the overlay: copy the active theme's tokens onto it
+  document.getElementById('loading').className = 'loading t-' + t + (document.getElementById('t-load').getAttribute('aria-pressed') === 'true' ? ' on' : '');
+  desc.innerHTML = '<h2>' + d[0] + '</h2>' + d[1];
+}
+document.querySelectorAll('[data-vp]').forEach(b => b.onclick = () => { press('[data-vp]', b); frame.classList.toggle('mobile', b.dataset.vp === 'mobile'); });
+document.getElementById('t-err').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+  e.currentTarget.setAttribute('aria-pressed', on); frame.classList.toggle('err', on); };
+document.getElementById('t-load').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+  e.currentTarget.setAttribute('aria-pressed', on); document.getElementById('loading').classList.toggle('on', on); };
+show('b');
+</script>
+</body>
+</html>

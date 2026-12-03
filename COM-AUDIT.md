@@ -346,3 +346,32 @@ Verdict: ✅ Correct (by design)
 Action Needed: None. `/<cc>/admin/` is always English: its own labels, help text and validation messages are English, so a partly translated admin would be harder to use. Revisit if a country's HR can't work in English.
 
 Gate: **PASS for code**. Go-live blockers per country: COM-035a (native review) and COM-036a (transfer paperwork).
+
+## QA check — T6.19 topbar profile (2026-12-03)
+
+COM-038: avatar contrast and screen-reader text
+Verdict: ✅ Correct
+Action Needed: None. Initials are `--primary-ink` (#FFF) on `--primary` (#0F766E), 5.5:1, same pair as primary buttons. Avatar is `aria-hidden` (it repeats the name). The home link's accessible name is the user's name + email. Email is 12px `--muted` on `--surface` (above 4.5:1).
+
+COM-039: phone width and reduced motion
+Verdict: ✅ Correct
+Action Needed: None. Under 560px the email is visually hidden with the COM-014 clip pattern, so screen readers still read it. Name and email truncate with an ellipsis instead of wrapping. The avatar ping and the T6.9 completion pop stop under `prefers-reduced-motion` via the existing global rule.
+
+Gate: **PASS**.
+
+## T9.1 audit gate — login restyle, theme A (2026-12-03)
+
+COM-040: contrast
+Verdict: ✅ Correct
+Action Needed: None. Same Warm Welcome tokens. On the 8% teal panel tint: text 14.5:1, muted intro 5.2:1, amber kicker 5.0:1, teal title accent 4.9:1. On white: muted hint/help/step captions ≥5.4:1; button white on teal 5.5:1. The error state adds an amber border to the inputs, but the alert text and icon carry the error (colour is not the only signal).
+
+COM-041: semantics, labels, announcements
+Verdict: ✅ Correct
+Action Needed: None. One `<h1>` (Welcome Onboard) in a `<section>` labelled by it, then `<h2>` Log in, inside `<main>`. Both inputs have `<label for>` and `autocomplete` (`username` / `current-password`) and are `required`. The error stays `role="alert"` (COM-011, test passes), and `#login-loading` keeps `role="status"` (COM-010). Decorative shapes, ticks and icons are `aria-hidden`. The steps list is labelled "What to expect".
+
+COM-042: phone width, focus, motion
+Verdict: ✅ Correct
+Action Needed: None. Below 720px the card stacks, the steps are hidden, and there is no horizontal scroll at 390px (headless Firefox). Focus: inputs keep the teal ring, and the button keeps the amber `focus-visible` outline. The only new motion (the arrow nudge on hover/focus) is a transform, which the global reduced-motion rule stops.
+
+Gate: **PASS**.
+

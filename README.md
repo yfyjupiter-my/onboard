@@ -163,7 +163,8 @@ Each export writes a line to the container log (`docker compose logs web`) namin
    ```bash
    0 3 * * * cd /path/to/onboard && docker compose exec -T web python manage.py clearsessions
    ```
-9. **Vendored frontend libs** (no CDN, offline by design) under `web/static/vendor/`: htmx 1.9.x, Alpine 3.x, **pdf.js 4.6.82** (Apache-2.0; ≥ 4.2.67, past CVE-2024-4367). Fonts (Inter, Bricolage Grotesque — both OFL) are self-hosted under `web/static/fonts/`. Re-record versions here on upgrade.
+9. **Vendored frontend libs** (no CDN, offline by design) under `web/static/vendor/`: **pdf.js 4.6.82** (Apache-2.0; ≥ 4.2.67, past CVE-2024-4367). Fonts (Inter, Bricolage Grotesque — both OFL) are self-hosted under `web/static/fonts/`. Re-record versions here on upgrade.
+10. **CSS build (Phase 8)**: Tailwind v4.3.5 standalone CLI, pinned and SHA256-checked in `web/Dockerfile`, compiles `web/assets/tailwind.css` into `web/static/css/app.css` on `docker compose build web` (no Node). Edit only `assets/tailwind.css` and templates; `app.css` is generated and gitignored. For a local preview, run the same binary: `tailwindcss -i web/assets/tailwind.css -o web/static/css/app.css --watch`. Page JS lives in `web/static/js/`; CSP allows scripts only from `self`, so never add inline `<script>` or `on*=` handlers.
 
 ---
 

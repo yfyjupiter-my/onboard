@@ -42,8 +42,11 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $fwd_proto;
-        # SEC-041a: baseline CSP (no script-src yet: inline scripts + Alpine need eval; see SEC-041b).
-        # frame-src stays open: Link materials embed any HR-entered URL.
-        add_header Content-Security-Policy "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" always;
+        # SEC-041a baseline + SEC-041b (T8.5): scripts only from our own origin. No inline JS, no eval
+        # (Alpine/htmx removed; PDF.js runs with isEvalSupported:false). Django admin has no inline scripts.
+        # worker-src: the PDF.js worker is a same-origin static file.
+        # frame-src stays open: Link materials embed any HR-entered URL. style-src left open: templates
+        # still carry inline style="" attributes until the Tailwind Plus restyle replaces them.
+        add_header Content-Security-Policy "script-src 'self'; worker-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" always;
     }
 }

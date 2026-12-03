@@ -1,6 +1,6 @@
 # DESIGN.md — Onboard Visual Design System
 
-**Theme: Warm Welcome** — teal + amber on warm paper. Human, calm, trustworthy; corporate without being sterile. Extracted from `themes.html` (Set B). Source of truth for all joiner-facing UI (Django templates + Tailwind + htmx). HR/IT side stays Django admin — not themed here.
+**Theme: Warm Welcome** — teal + amber on warm paper. Human, calm, trustworthy; corporate without being sterile. Extracted from `themes.html` (Set B). Source of truth for all joiner-facing UI (Django templates + Tailwind v4 + vanilla JS; tokens live in `web/assets/tailwind.css` `@theme`, e.g. `bg-primary`, `text-muted`, `border-line`, `font-display`). HR/IT side stays Django admin — not themed here.
 
 ---
 
@@ -85,6 +85,10 @@ Design tokens live on a root/app wrapper; components read the vars.
 **Top bar** — surface card, `padding:11px 14px`, flex with `.spacer`. Holds brand + icon-only logout button.
 
 **Brand** — 28px teal rounded-8 mark (check icon) + wordmark, weight 700.
+
+**Avatar (topbar profile, T6.19)** — replaces the brand mark on the joiner top bar. 36px circle (`border-radius:99px`), `background:var(--primary)`, `color:var(--primary-ink)`, Inter 700 13px, ring `box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--line)` (flat, no coloured shadow). Initials = first letter of first + last name, else first 2 letters of the username, uppercased. Beside it: name (600, ellipsis; falls back to username) over email (12px `--muted`, ellipsis, visually hidden <560px). No photos, no external avatar services.
+
+**Login (T9.1, theme A "Warm Split")** — one card (`max-width:880px`, padding 0) split into a brand panel (1.05fr) and a form panel (1fr). Brand panel: `--primary` 8% tint on `--surface`, right border `--line`, padding 32px, gap 22px. It holds the brand mark (28px teal rounded-8 + check) with the wordmark, the amber kicker, a 44px title with the `<em>` accent, a `--muted` intro (max 30ch), and 3 "what to expect" rows (surface, `--line` border, radius 12px, empty 24px tick, none shown done). Two flat decorative shapes (amber ring, teal rounded square) are clipped by the panel. Form panel: padding 32px, 26px Bricolage "Log in", muted hint, labelled inputs, a full-width primary button with an arrow icon that nudges 3px on hover/focus, and a 13px muted help line. Error: `.tag.todo` with an alert icon and `role="alert"`, plus an `--accent` input border. Below 720px: one column, panel padding 22px, title 36px, steps hidden. Panel padding 32px is the one value above the spacing scale, used only here. No inline styles.
 
 **Icon button** — 34px, `1px var(--line)`, radius 8px, `--muted` icon; hover 6% text tint. **Must** carry `title`/`aria-label` (icon-only).
 

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login redesign — A · Warm Split · Onboard playground</title>
+<style>
+/* Playground only — not shipped. Reuses the live components from web/assets/tailwind.css
+   (.card, .btn primary/ghost, label+input, .tag, .title + <em> accent, .brand, login bg shapes,
+   #login-loading ring). Each theme only swaps tokens + layout. Fonts are the vendored local files. */
+@font-face{font-family:Inter;src:url(web/static/fonts/inter.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Bricolage Grotesque";src:url(web/static/fonts/bricolage.woff2) format("woff2");font-weight:200 800;font-display:swap}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:400 16px/1.6 Inter,system-ui,sans-serif;background:#e9e6e1;color:#25201b}
+
+/* ---------- playground chrome ---------- */
+.pg{position:sticky;top:0;z-index:100;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;
+  padding:12px 18px;background:#fff;border-bottom:1px solid #ddd6cb}
+.pg b{font-weight:700}
+.pg .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pg .lbl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6f6457}
+.pg button{height:36px;padding:0 12px;border-radius:10px;border:1px solid #ddd6cb;background:#fff;
+  font:600 13px Inter,system-ui,sans-serif;color:#25201b;cursor:pointer}
+.pg button[aria-pressed="true"]{background:#25201b;color:#fff;border-color:#25201b}
+.pg button:focus-visible{outline:2px solid #a84e08;outline-offset:2px}
+.note{max-width:1100px;margin:16px auto 0;padding:0 18px;font-size:14px;color:#4b4339}
+.note h2{font:800 22px/1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.03em;margin:0 0 6px}
+.note ul{margin:6px 0 0;padding-left:18px}
+
+.stage{display:flex;justify-content:center;padding:18px}
+.frame{container-type:inline-size;position:relative;width:100%;max-width:1100px;min-height:680px;
+  overflow:hidden;border-radius:14px;box-shadow:0 1px 0 #ddd6cb,0 10px 30px rgba(0,0,0,.08);transition:max-width .2s}
+.frame.mobile{max-width:390px;min-height:780px}
+.theme{display:none;min-height:inherit}
+.theme.on{display:block}
+
+/* ---------- shared components (copied from tailwind.css, token-driven) ---------- */
+.screen{position:relative;min-height:inherit;background:var(--bg);color:var(--text);padding:18px;
+  display:flex;flex-direction:column}
+.screen .title{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;letter-spacing:-.04em;
+  line-height:.95;margin:0;font-optical-sizing:auto;text-wrap:balance}
+.screen .title em{font-style:normal;font-weight:500;color:var(--primary)}
+.screen label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.screen input{height:42px;width:100%;padding:0 12px;border:1px solid var(--line);border-radius:9px;
+  background:var(--surface);color:var(--text);font:inherit;transition:border-color .15s,box-shadow .15s}
+.screen input:focus{outline:none;border-color:var(--primary);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 22%,transparent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;
+  border-radius:10px;font:600 14px Inter,system-ui,sans-serif;border:1px solid transparent;cursor:pointer;
+  text-decoration:none;transition:background .15s,border-color .15s,filter .15s}
+.btn.primary{background:var(--primary);color:var(--primary-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--text)}
+.btn.ghost:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn svg{width:18px;height:18px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 12px;
+  border-radius:99px;border:1px solid}
+.tag.todo{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);
+  border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.tag.done{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent);
+  border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.tag svg{width:14px;height:14px;flex:none}
+.alert{display:flex;margin:0 0 14px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--text)}
+.brand .mark{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
+  background:var(--primary);color:var(--primary-ink)}
+.brand .mark svg{width:16px;height:16px}
+.kicker{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
+.field+.field{margin-top:14px}
+.sub{color:var(--muted);margin:0}
+.help{font-size:13px;color:var(--muted);margin:16px 0 0;text-align:center}
+.help a{color:var(--primary)}
+.err .alert{display:flex}
+.alert{display:none}
+.err input.pw{border-color:var(--accent)}
+
+/* Loading overlay — same ring as #login-loading, scoped to the frame */
+.loading{position:absolute;inset:0;z-index:50;display:none;place-items:center;background:var(--bg);color:var(--text)}
+.loading.on{display:grid}
+.loading .in{display:grid;justify-items:center;text-align:center}
+.ld-ring{width:120px;height:120px;position:relative;display:grid;place-items:center}
+.ld-ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ld-ring .track{fill:none;stroke:var(--line);stroke-width:4}
+.ld-ring .fill{fill:none;stroke:var(--primary);stroke-width:4;stroke-linecap:round;
+  stroke-dasharray:339;stroke-dashoffset:339;animation:ld-sweep 2.4s ease-in-out infinite}
+@keyframes ld-sweep{0%{stroke-dashoffset:339}60%,100%{stroke-dashoffset:64}}
+.ld-ring .mk{width:54px;height:54px;border-radius:14px;background:var(--primary);color:var(--primary-ink);
+  display:grid;place-items:center;font-weight:700;font-size:20px;animation:ld-pulse 2.4s ease-in-out infinite}
+@keyframes ld-pulse{50%{transform:scale(1.06)}}
+.ld-ring .orbit{position:absolute;inset:-14px;animation:ld-spin 3.2s linear infinite}
+.ld-ring .orbit i{position:absolute;top:0;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--accent)}
+@keyframes ld-spin{to{transform:rotate(360deg)}}
+.loading .nm{font-weight:700;font-size:19px;margin-top:26px}
+.loading .msg{font-size:13px;margin:14px 0 0;color:var(--muted)}
+
+/* =====================================================================
+   THEME A — Warm Split  (current Warm Welcome tokens, new split layout)
+   ===================================================================== */
+.t-a{--bg:#fbf7f0;--surface:#fff;--text:#25201b;--muted:#6f6457;--primary:#0f766e;--primary-ink:#fff;
+  --accent:#a84e08;--line:#ece3d6;--ok:#0f766e;--radius:16px;--shadow:0 2px 6px rgba(120,90,40,.08)}
+.t-a .screen{justify-content:center}
+.t-a .shell{display:grid;grid-template-columns:1.05fr 1fr;max-width:880px;width:100%;margin:auto;padding:0;overflow:hidden}
+.t-a .side{position:relative;overflow:hidden;padding:34px 32px;background:color-mix(in srgb,var(--primary) 8%,var(--surface));
+  border-right:1px solid var(--line);display:flex;flex-direction:column;gap:22px}
+.t-a .side .title{font-size:44px}
+.t-a .side .sub{max-width:30ch}
+.t-a .steps{list-style:none;margin:auto 0 0;padding:0;display:grid;gap:10px;position:relative;z-index:1}
+.t-a .steps li{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--surface);
+  border:1px solid var(--line);border-radius:12px}
+.t-a .tick{width:24px;height:24px;border-radius:99px;flex:none;display:grid;place-items:center;
+  border:1.5px solid var(--line);color:var(--muted)}
+.t-a .tick svg{width:13px;height:13px}
+.t-a .tick.done{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+.t-a .steps b{font-size:14px;display:block;line-height:1.3}
+.t-a .steps span{font-size:12px;color:var(--muted)}
+.t-a .side .s1{position:absolute;width:220px;height:220px;border-radius:50%;right:-80px;top:-70px;
+  border:2px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.t-a .side .s2{position:absolute;width:120px;height:120px;border-radius:28px;right:30px;bottom:-50px;transform:rotate(18deg);
+  background:color-mix(in srgb,var(--primary) 12%,transparent)}
+.t-a .form{padding:34px 32px;display:flex;flex-direction:column;justify-content:center}
+.t-a .form h2{font:800 26px/1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.03em;margin:0 0 6px}
+.t-a .form .sub{margin-bottom:22px}
+.t-a .form .btn{width:100%;margin-top:18px}
+@container (max-width:720px){
+  .t-a .shell{grid-template-columns:1fr}
+  .t-a .side{border-right:0;border-bottom:1px solid var(--line);padding:26px 22px}
+  .t-a .side .title{font-size:36px}
+  .t-a .steps{display:none}
+  .t-a .form{padding:24px 22px}
+}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="pg" role="toolbar" aria-label="Playground controls">
+  <b>Login redesign — A · Warm Split</b>
+  <div class="grp"><span class="lbl">Viewport</span>
+    <button data-vp="desktop" aria-pressed="true">Desktop</button>
+    <button data-vp="mobile" aria-pressed="false">390px</button>
+  </div>
+  <div class="grp"><span class="lbl">State</span>
+    <button id="t-err" aria-pressed="false">Error</button>
+    <button id="t-load" aria-pressed="false">Loading</button>
+  </div>
+</div>
+
+<div class="note" id="desc"></div>
+
+<div class="stage"><div class="frame" id="frame">
+
+<!-- ================= THEME A ================= -->
+<section class="theme t-a on" data-t="a" aria-label="Theme A">
+  <div class="screen">
+    <div class="card shell">
+      <div class="side">
+        <i class="s1" aria-hidden="true"></i><i class="s2" aria-hidden="true"></i>
+        <div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Onboard</div>
+        <div>
+          <p class="kicker">New joiner portal</p>
+          <h1 class="title">Welcome <em>Onboard</em></h1>
+        </div>
+        <p class="sub">Your first weeks, one checklist. Read, watch, and pass short quizzes at your own pace.</p>
+        <ul class="steps" aria-label="What to expect">
+          <li><span class="tick done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div><b>Read the handbook</b><span>PDFs and links</span></div></li>
+          <li><span class="tick" aria-hidden="true"></span><div><b>Watch the welcome videos</b><span>Short and to the point</span></div></li>
+          <li><span class="tick" aria-hidden="true"></span><div><b>Pass the quizzes</b><span>80% to complete, retake anytime</span></div></li>
+        </ul>
+      </div>
+      <form class="form" onsubmit="return false">
+        <h2>Log in</h2>
+        <p class="sub">Use the account HR/IT sent you.</p>
+        <p class="tag todo alert" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>Please enter a correct username and password.</p>
+        <div class="field"><label for="a-u">Username</label><input id="a-u" autocomplete="username"></div>
+        <div class="field"><label for="a-p">Password</label><input id="a-p" class="pw" type="password" autocomplete="current-password"></div>
+        <button class="btn primary" type="submit">Log in<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <p class="help">Trouble logging in? Ask HR/IT to reset your password.</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+
+
+<!-- shared loading overlay (same markup as #login-loading) -->
+<div class="loading" id="loading">
+  <div class="in">
+    <div class="ld-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="54"/><circle class="fill" cx="60" cy="60" r="54"/></svg>
+      <div class="orbit" aria-hidden="true"><i></i></div><div class="mk" aria-hidden="true">O</div></div>
+    <div class="nm">Onboard</div>
+    <p class="msg" role="status">Signing you in…</p>
+  </div>
+</div>
+
+</div></div>
+
+<script>
+const DESC = {
+  a: ['A · Warm Split', 'Keeps the current Warm Welcome palette and fonts (no token change). Two-column card: a brand panel with the title and a 3-step "what to expect" preview built from the checklist tick rows, and the form on the right. Stacks on mobile and hides the steps.'],
+  b: ['B · Calm Slate (dark)', 'Dark palette from themes.html Calm Slate (bright teal on slate, amber accent). Same centred card and Welcome / Onboard title as today, on the dot lattice and flat shapes, with a slim brand bar on top. Closest to the current layout.'],
+  c: ['C · Corporate Trust', 'Cool blue palette and a smaller 12px radius. Branded top bar with a primary rule, a large headline at left, and a plain form card at right. Feels like an internal company portal; most restrained motion.']
+};
+const frame = document.getElementById('frame'), desc = document.getElementById('desc');
+const press = (sel, on) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', b === on));
+function show(t){
+  document.querySelectorAll('.theme').forEach(s => s.classList.toggle('on', s.dataset.t === t));
+  const d = DESC[t];
+  // themes share the overlay: copy the active theme's tokens onto it
+  document.getElementById('loading').className = 'loading t-' + t + (document.getElementById('t-load').getAttribute('aria-pressed') === 'true' ? ' on' : '');
+  desc.innerHTML = '<h2>' + d[0] + '</h2>' + d[1];
+}
+document.querySelectorAll('[data-vp]').forEach(b => b.onclick = () => { press('[data-vp]', b); frame.classList.toggle('mobile', b.dataset.vp === 'mobile'); });
+document.getElementById('t-err').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+  e.currentTarget.setAttribute('aria-pressed', on); frame.classList.toggle('err', on); };
+document.getElementById('t-load').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+  e.currentTarget.setAttribute('aria-pressed', on); document.getElementById('loading').classList.toggle('on', on); };
+show('a');
+</script>
+</body>
+</html>

@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ material.title }} — Onboard{% endblock %}
+{% load static %}
+{% block head_scripts %}<script src="{% static 'js/material.js' %}"></script>{% endblock %}
 {% block body %}
   {% include "_topbar.html" %}
-  <div class="card" x-data="{ reviewed: false, failed: false }">
+  <div class="card">
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
       <a class="btn ghost sm" href="{% url 'home' %}">&larr; Back</a>
       <h1 class="title" style="flex:1;font-size:26px">{{ material.title }}</h1>
@@ -10,43 +12,10 @@
     </div>
 
     {% if material.type == 'pdf' %}
-      {% load static %}
-      <div id="pdfview" tabindex="0" role="region" aria-label="{{ material.title }} (PDF)"
-           @scroll="if ($el.scrollTop + $el.clientHeight >= $el.scrollHeight - 8) reviewed = true"
+      {# T8.3: rendered + scroll-gated by static/js/material.js; URLs go in data-* (attribute-escaped), no inline JS. #}
+      <div id="pdfview" data-gate="pdf" tabindex="0" role="region" aria-label="{{ material.title }} (PDF)"
+           data-src="{{ file_url }}" data-pdfjs="{% static 'vendor/pdf.min.mjs' %}" data-worker="{% static 'vendor/pdf.worker.min.mjs' %}"
            style="width:100%;height:70vh;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px"></div>
-      <script type="module">
-        import * as pdfjsLib from "{% static 'vendor/pdf.min.mjs' %}";
-        pdfjsLib.GlobalWorkerOptions.workerSrc = "{% static 'vendor/pdf.worker.min.mjs' %}";
-        const container = document.getElementById('pdfview');
-        (async () => {
-          const pdf = await pdfjsLib.getDocument("{{ file_url|escapejs }}").promise;
-          for (let n = 1; n <= pdf.numPages; n++) {
-            const page = await pdf.getPage(n);
-            const scale = (container.clientWidth - 24) / page.getViewport({ scale: 1 }).width;
-            const viewport = page.getViewport({ scale });
-            const canvas = document.createElement('canvas');
-            canvas.setAttribute('role', 'img');  // COM-007: pages are pixels; name them
-            canvas.setAttribute('aria-label', `Page ${n} of ${pdf.numPages}`);
-            canvas.width = viewport.width;
-            canvas.height = viewport.height;
-            canvas.style.cssText = 'display:block;margin:0 auto 12px;max-width:100%';
-            container.appendChild(canvas);
-            await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-          }
-          // Whole doc fits without scrolling (e.g. single page) -> unlock immediately.
-          container.dispatchEvent(new Event('scroll'));
-        })().catch((err) => {
-          // ROB-004: missing object, bad response or not a real PDF. Nothing was shown, so stay
-          // locked (no false completion). SEC-020 forces application/pdf, so a native-viewer
-          // fallback couldn't display a mis-typed file anyway.
-          console.error('PDF.js could not render this file:', err);
-          const missing = err.name === 'MissingPDFException' || err.name === 'UnexpectedResponseException';
-          container.textContent = missing
-            ? 'This file is unavailable. Please contact HR.'
-            : "This file can't be displayed. Please contact HR.";
-          container.setAttribute('role', 'alert');
-        });
-      </script>
     {% elif material.embeds_url %}{# link, or T6.14 URL-only video #}
       {# ponytail: an X-Frame-Options block can't be detected cross-origin (the frame still fires `load`), so a blocked site just renders blank — prefer embeddable URLs. #}
       {# Django's SECURE_REFERRER_POLICY default (same-origin) sends no Referer cross-origin, which YouTube rejects with error 153 — override it for this frame only. #}
@@ -54,26 +23,19 @@
       <iframe src="{{ file_url }}" title="{{ material.title }}" allowfullscreen
               sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"
               referrerpolicy="strict-origin-when-cross-origin"
-              {# ROB-009: a fast-failing frame can fire load before Alpine binds @load; the static onload flag lets x-init catch it #}
-              onload="this.dataset.loaded = '1'"
-              x-init="if ($el.dataset.loaded) reviewed = true"
-              @load="reviewed = true"
+              data-gate="frame"{# T8.3/ROB-009: material.js listens from <head>, so an early load is never missed #}
               style="width:100%;height:70vh;border:1px solid var(--line);border-radius:12px;background:var(--surface)"></iframe>
     {% elif material.type == 'image' %}
       {# T6.11 / ROB-011: like ROB-004, a failed image stays locked and says so (no false completion). #}
-      {# ROB-009: static onload/onerror flags let x-init catch events that fire before Alpine binds. #}
       <div>
-        <img src="{{ file_url }}" alt="{{ material.description|default:material.title }}" x-show="!failed"
-             onload="this.dataset.loaded = '1'" onerror="this.dataset.failed = '1'"
-             x-init="if ($el.dataset.failed) failed = true; else if ($el.dataset.loaded) reviewed = true"
-             @load="reviewed = true" @error="failed = true"
+        <img src="{{ file_url }}" alt="{{ material.description|default:material.title }}" data-gate="image"
              style="display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)">
-        <p role="alert" hidden :hidden="!failed"
+        <p id="img-failed" role="alert" hidden
            style="margin:0;padding:24px;border:1px solid var(--line);border-radius:12px;background:var(--surface)">
           This image is unavailable. Please contact HR.</p>
       </div>
     {% else %}
-      <video controls src="{{ file_url }}" @ended="reviewed = true" @error="reviewed = true"
+      <video controls src="{{ file_url }}" data-gate="video"
              style="width:100%;max-height:70vh;border-radius:12px;background:#000"></video>
     {% endif %}
 
@@ -86,21 +48,21 @@
         <form method="post" action="{% url 'mark_complete' material.id %}"
               style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end">
           {% csrf_token %}
-          {# COM-008: say what unlocks the button (x-show hides it once reviewed) #}
+          {# COM-008: say what unlocks the button (material.js hides it once reviewed) #}
           {% if material.type == 'pdf' or material.type == 'video' and not material.embeds_url %}
-          <span id="mc-hint" x-show="!reviewed" style="color:var(--muted);font-size:14px">
+          <span id="mc-hint" style="color:var(--muted);font-size:14px">
             {% if material.type == 'pdf' %}Scroll to the end of the document to enable{% else %}Watch the video to the end to enable{% endif %}
           </span>
           {% else %}
           {# T6.10/T6.13: link + image materials show loading dots instead of a sentence; screen readers still hear the text #}
-          <span id="mc-hint" class="mc-dots" role="status" x-show="!reviewed && !failed">
+          <span id="mc-hint" class="mc-dots" role="status">
             <svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg>
             <svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg>
             <svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg>
             <span class="sr-only">Loading, Mark complete enables once the {% if material.type == 'image' %}image{% elif material.type == 'video' %}video{% else %}page{% endif %} has loaded</span>
           </span>
           {% endif %}
-          <button type="submit" class="btn primary" :disabled="!reviewed" aria-describedby="mc-hint">Mark complete</button>
+          <button type="submit" id="mc-btn" class="btn primary" disabled aria-describedby="mc-hint">Mark complete</button>
         </form>
     {% endif %}
     </div>
