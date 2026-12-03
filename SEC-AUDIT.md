@@ -644,3 +644,19 @@ Verdict: ⚠️ Pending
 Action Needed: **SEC-068a** — `_topbar.html` drops from 2 inline `style=""` to 1: the log-out form's `margin:0` is now the `m-0` class. The remaining one is the pill fill's `--p` custom property, the same as before. It needs a different approach (for example a fixed set of width classes) before `style-src 'self'` can be added. Still left: checklist 12, material 10, result 10, quiz 7.
 
 Gate: **PASS**. Open: SEC-068a (other screens + pill fill).
+
+## T9.6 audit gate — top bar progress → bottom centre, style B "Edge Rail + Chip" (2026-12-03)
+
+SEC-076: template data in the new markup
+Verdict: ✅ Correct
+Action Needed: None. The only value in an attribute is `--p:{{ topbar.ratio|stringformat:'.3f' }}` on `<header>`: a server-computed float formatted as digits, not user-controlled, and autoescaped. The counts are integers. Name, email and initials are unchanged and still autoescaped (T6.19 `<script>` test passes). Log out is still a POST form with `{% csrf_token %}` (test asserts the action and `aria-label`).
+
+SEC-077: no new surface, no external resources
+Verdict: ✅ Correct
+Action Needed: None. Template + CSS, plus 3 lines in `checklist.js`: the ribbon anchor moves from `.pill` to `.chip`, and the ribbons are placed with `left: calc(50% ± n px)` and spread to both sides. The values are random numbers, set through `style.setProperty`/`style.left`, the same as before. No new `innerHTML` sink, no new views, inputs, requests or URLs. CSP unchanged (`script-src 'self'`).
+
+SEC-078: SEC-068a progress
+Verdict: ⚠️ Pending
+Action Needed: **SEC-068a**: `_topbar.html` still has exactly 1 inline `style=""`. The `--p` custom property moved from the pill fill span to `<header>`, where the rail and the ring both inherit it. No change in count. Still blocks `style-src 'self'` together with the other screens.
+
+Gate: **PASS**. Open: SEC-068a (carry-forward).

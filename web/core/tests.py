@@ -273,7 +273,11 @@ class TopbarProgressTests(TestCase):
         resp = self.client.get(reverse("home"))
         self.assertEqual(resp.context["topbar"], {"done": 1, "total": 2, "ratio": 0.5})
         self.assertContains(resp, "1 of 2 complete")
-        self.assertContains(resp, "--p:0.500")
+        # T9.5: --p sits on the bar itself; the edge rail and the centre chip both read it.
+        self.assertContains(resp, '<header class="topbar" style="--p:0.500">', html=False)
+        self.assertContains(resp, '<span class="rail" aria-hidden="true">', html=False)
+        self.assertContains(resp, 'class="mini" viewBox="0 0 22 22" aria-hidden="true"', html=False)
+        self.assertNotContains(resp, 'class="pill"')
         self.assertNotContains(resp, 'id="congrats"')
         # T9.3: phone short form, and the bar's log out stays a CSRF-protected POST.
         self.assertContains(resp, '<span class="short" aria-hidden="true">1/2</span>', html=False)
@@ -285,10 +289,11 @@ class TopbarProgressTests(TestCase):
                                       status=JoinerProgress.COMPLETED)
         resp = self.client.get(reverse("home"))
         self.assertContains(resp, 'id="congrats"')
-        # T9.3: finished pill says "All done", keeps the full count for screen readers, no track.
+        # T9.5: finished chip says "All done", keeps the full count for screen readers, no ring.
         self.assertContains(resp, "All done")
         self.assertContains(resp, '<span class="sr-only"> · 2 of 2 complete</span>', html=False)
-        self.assertNotContains(resp, 'class="track"')
+        self.assertContains(resp, '<header class="topbar" style="--p:1.000">', html=False)
+        self.assertNotContains(resp, 'class="mini"')
 
     def test_topbar_shows_avatar_name_email(self):
         # T6.19: initials avatar + full name + email; username fallback; values escaped.

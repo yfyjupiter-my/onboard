@@ -1,13 +1,14 @@
-<header class="topbar">{# T9.3 theme A "Brand Band": teal bar; brand = home link; progress pill; identity; log out #}
+<header class="topbar"{% if topbar %} style="--p:{{ topbar.ratio|stringformat:'.3f' }}"{% endif %}>{# T9.3 "Brand Band" teal bar; T9.5 progress = edge rail + centre chip (both read --p) #}
   <a class="brand" href="{% url 'home' %}"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="word">Onboard</span></a>
   <span class="spacer"></span>
-  {% if topbar %}
-  <span class="pill">
+  {% if topbar %}{# T9.5: rail + chip are absolutely placed on the bar's bottom edge, kept where the old pill was so the reading order is unchanged #}
+  <span class="rail" aria-hidden="true"><i></i></span>
+  <span class="chip">
     {% if topbar.total and topbar.done == topbar.total %}
     <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
     <span>All done<span class="sr-only"> · {{ topbar.done }} of {{ topbar.total }} complete</span></span>
     {% else %}
-    <span class="track" aria-hidden="true"><span class="fill" style="--p:{{ topbar.ratio|stringformat:'.3f' }}"></span></span>
+    <svg class="mini" viewBox="0 0 22 22" aria-hidden="true"><circle class="trk" cx="11" cy="11" r="9"/><circle class="arc" cx="11" cy="11" r="9" pathLength="100"/></svg>
     <span class="count">{{ topbar.done }} of {{ topbar.total }} complete</span><span class="short" aria-hidden="true">{{ topbar.done }}/{{ topbar.total }}</span>
     {% endif %}
   </span>

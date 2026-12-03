@@ -392,3 +392,23 @@ Action Needed: None. Tab order: brand home link ("Onboard"; mark `aria-hidden`),
 Gate: **PASS**. Open: COM-043a (recommended fix, awaiting confirmation).
 
 COM-043a fix verified (2026-12-03): compact layout now below 720px (was 560px), and `.topbar .me{min-width:36px}`. Re-measured live with a long name at 320, 390, 561, 600, 650, 700, 721, 760, 800 and 1280px: no horizontal scroll, bar 60px, `.me` never narrower than the avatar (36px), no overlap with Log out. At 721px the name gets 129px with an ellipsis. Tests 46/46. No open COM items from T9.4.
+
+## T9.6 audit gate — top bar progress → bottom centre, style B "Edge Rail + Chip" (2026-12-03)
+
+COM-046: contrast and meaning of the new progress indicator
+Verdict: ✅ Correct
+Action Needed: None. Chip text is `--primary` on `--surface` (#0f766e on #fff = 5.47:1), both the full "N of M complete" and the `N/M` short form. The rail and the 22px ring are `aria-hidden` and decorative: the chip text carries the value, so colour is not the only signal (1.4.1), and the 3:1 non-text rule doesn't apply. When finished: a check disc plus "All done", with the full count kept in `.sr-only` (COM-014).
+
+COM-047: reading order and focus
+Verdict: ✅ Correct
+Action Needed: None. The rail and chip sit in the DOM where the pill was (brand → progress → name → Log out), so screen readers hear the same order as T9.3. Nothing new is focusable. `scroll-padding-top` went from 80 to 96px, and the chip's bottom edge is at 76px, so focused or anchored content is not hidden under the chip (2.4.11 Focus Not Obscured).
+
+COM-048: chip vs. avatar at tablet widths (found and fixed during T9.5)
+Verdict: ✅ Correct
+Action Needed: None. The first build let the chip's top half run under the avatar at 721–960px (with a short name at 721px, the box overlap was 4px). Fixed: `.topbar .me{max-width:min(260px,calc(50vw - 240px))}`. Re-measured live with a long name and a "12 of 15 complete" chip at 390, 721, 800, 960, 1024 and 1280px: no horizontal overlap between chip and avatar (20px gap at 721px), no horizontal scroll, and the page title starts at 117px (chip bottom 76px). Trade-off: at 721px the name gets 74px before the ellipsis (was 129px). From 980px up it is unchanged (214px). Below 720px the name is screen-reader only, as before.
+
+COM-049: small screens, zoom, reduced motion
+Verdict: ✅ Correct
+Action Needed: None. At 320 and 390px the chip is 75px wide ("0/1") and centred, with no horizontal scroll. 200% zoom on a 1280px screen gives 640 CSS px, which uses the same compact layout. Under `prefers-reduced-motion` the global rule removes the fill and ring animations, so the final `scaleX(--p)` and `stroke-dashoffset` show immediately. `checklist.js` still skips the ribbon burst and opens the popup directly.
+
+Gate: **PASS**. No open COM items from T9.6.
