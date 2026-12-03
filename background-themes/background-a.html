@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Background — A · Horizon Band · Onboard playground</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+/* =========================================================================================
+   A · HORIZON BAND. One flat colour block, no pattern, no motion.
+   The top bar's teal "washes down" into a pale teal band (primary 9% on paper = #E6EBE4)
+   with a soft convex lower edge; a thin amber hairline follows the curve 16px below.
+   The banner card straddles the horizon: half on the band, half on the paper.
+   Flat fills only (DESIGN.md §6: no gradients). The band scrolls away with the page.
+   ========================================================================================= */
+.frame{--band:color-mix(in srgb,var(--primary) 9%,var(--bg))}
+.bg-scroll{height:100%}
+.bg-scroll .band,.bg-scroll .arc{position:absolute;left:-12%;right:-12%;top:0;height:var(--h,250px)}
+.bg-scroll .band{background:var(--band);border-radius:0 0 50% 50% / 0 0 90px 90px}
+.bg-scroll .arc{height:calc(var(--h,250px) + 16px);border-bottom:2px solid color-mix(in srgb,var(--accent) 32%,transparent);
+  border-radius:0 0 50% 50% / 0 0 98px 98px}
+/* band depth per page: always ends inside the first card, so the card sits on the horizon */
+.frame[data-page="login"] .bg-scroll{--h:46%}
+/* on the band the tinted banner would disappear, so the banner card turns white;
+   the tint now lives on the page instead (tag washes already mix into --surface) */
+.banner,.mt-banner{background:var(--surface)}
+@container (max-width:720px){
+  .bg-scroll{--h:210px}
+  .bg-scroll .band{border-radius:0 0 50% 50% / 0 0 48px 48px}
+  .bg-scroll .arc{border-radius:0 0 50% 50% / 0 0 54px 54px}
+  .frame[data-page="login"] .bg-scroll{--h:34%}
+}
+</style>
+</head>
+<body>
+<div class="pg" role="toolbar" aria-label="Playground controls">
+  <nav class="grp" aria-label="Variants"><span class="lbl">Theme</span><a href="background-a.html" aria-current="page">A · Horizon Band</a><a href="background-b.html">B · Contour Trail</a><a href="background-c.html">C · Deep Teal Canvas</a></nav>
+  <div class="grp"><span class="lbl">Page</span>
+    <button data-k="page" data-v="login">Login</button><button data-k="page" data-v="checklist">Checklist</button><button data-k="page" data-v="material">Material</button></div>
+  <div class="grp"><span class="lbl">View</span>
+    <button data-k="vp" data-v="desktop">Desktop</button><button data-k="vp" data-v="mobile">390px</button></div>
+  <div class="grp"><span class="lbl">Progress</span>
+    <button data-k="preset" data-v="fresh">New joiner</button><button data-k="preset" data-v="mid">Midway</button><button data-k="preset" data-v="done">All done</button></div>
+  <div class="grp"><span class="lbl">Content</span>
+    <button data-k="bg" data-v="false">Shown</button><button data-k="bg" data-v="true">Background only</button></div>
+</div>
+<div class="note"><h2>A · Horizon Band</h2>The calmest option: one flat colour block and no pattern. The top bar's teal continues down the page as a pale teal band with a soft curved edge, and a thin amber line follows that curve.<ul>
+<li>The first card on every page (checklist banner, material banner, login card) sits on the horizon, half on the band and half on the paper. This gives each screen a clear "top" without adding decoration behind the content.</li>
+<li>The band scrolls away with the page, so once you read the chapters the background is plain paper again. Nothing is fixed and nothing moves.</li>
+<li>Change needed: the checklist and material banners turn white, because a teal-tinted card on a teal band disappears. The 5 floating shapes and the cursor spotlight are removed.</li>
+<li>Text on the band: muted 4.8:1, amber kicker 4.6:1, teal 4.53:1 (all ≥4.5:1).</li></ul></div>
+<div class="stage"><div class="frame" id="frame"></div></div>
+<script>
+window.BG = {scroll: () => '<i class="band"></i><i class="arc"></i>'};
+</script>
+<script src="shared.js"></script>
+</body>
+</html>

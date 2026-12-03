@@ -1,13 +1,6 @@
 // T8.4: moved from checklist.html's inline <script> (CSP script-src 'self'). Loaded with defer.
 (function () {
   'use strict';
-  // Cursor spotlight: two CSS vars set on pointermove, no per-frame JS work.
-  addEventListener('pointermove', function (e) {
-    document.body.classList.add('spot-on');
-    document.body.style.setProperty('--mx', e.clientX + 'px');
-    document.body.style.setProperty('--my', e.clientY + 'px');
-  });
-
   var d = document.getElementById('congrats');
   if (!d || !d.showModal) return;
   try { if (localStorage.getItem(d.dataset.key)) return; } catch (e) {}

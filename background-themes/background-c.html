@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Background — C · Deep Teal Canvas · Onboard playground</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+/* =========================================================================================
+   C · DEEP TEAL CANVAS. The page itself turns deep teal (#0B3B37); every card stays white,
+   so the screen reads as paper cards laid on a dark desk. Fixed, very faint concentric rings
+   (white 6%) in the bottom-right corner and one amber arc at the top-left, both static.
+   The Brand Band top bar is unchanged (#0F766E, 2.3:1 against the canvas, so it still reads as a bar).
+   New tokens (text that sits directly on the canvas):
+     --canvas        #0B3B37
+     --on-canvas     #FBF7F0  11.6:1
+     --on-canvas-2   #A8CBC5   7.1:1  (secondary text, neutral tag)
+     --accent-canvas #F2A65A   6.1:1  (kickers on the canvas)
+     --ok-canvas     #6FD3C4   (done tag, 5.4:1 on its own tint)
+   ========================================================================================= */
+.frame{--canvas:#0b3b37;--on-canvas:#fbf7f0;--on-canvas-2:#a8cbc5;--accent-canvas:#f2a65a;--ok-canvas:#6fd3c4;
+  --page:var(--canvas);
+  --sec-ink:var(--on-canvas);--sec-kicker:var(--accent-canvas);--sec-rule:rgb(255 255 255 / .16)}
+.bg-fixed svg{width:100%;height:100%;display:block}
+.bg-fixed .rings circle{fill:none;stroke:rgb(255 255 255 / .06);stroke-width:2;vector-effect:non-scaling-stroke}
+.bg-fixed .arc{fill:none;stroke:color-mix(in srgb,var(--accent-canvas) 30%,transparent);stroke-width:2;vector-effect:non-scaling-stroke}
+
+/* chapter tags on the canvas */
+.sec-h .tag.neutral{color:var(--on-canvas-2);background:color-mix(in srgb,var(--on-canvas-2) 12%,var(--canvas));border-color:color-mix(in srgb,var(--on-canvas-2) 45%,transparent)}
+.sec-h .tag.done{color:var(--ok-canvas);background:color-mix(in srgb,var(--ok-canvas) 12%,var(--canvas));border-color:color-mix(in srgb,var(--ok-canvas) 45%,transparent)}
+/* locked cards were "flat on the paper"; here they are a dashed, slightly lifted patch of canvas */
+.tile.locked{background:color-mix(in srgb,#fff 6%,var(--canvas));border-color:rgb(255 255 255 / .3);color:var(--on-canvas)}
+.tile.locked .kicker{color:var(--accent-canvas)}
+.tile.locked .st{color:var(--on-canvas-2)}
+.tile.locked .ic{color:var(--on-canvas-2);background:rgb(255 255 255 / .08)}
+.tile.locked .mk.locked{border-color:var(--on-canvas-2);color:var(--on-canvas-2)}
+/* focus ring around a card lands on the canvas: amber #A84E08 is ~2.4:1 there, so use the light amber */
+.tile:focus-visible{outline-color:var(--accent-canvas)!important}
+/* white cards on a dark page need a slightly deeper, still neutral shadow to sit down */
+.card,.tile:not(.locked){box-shadow:0 2px 8px rgb(0 0 0 / .18)}
+.tile{border-color:transparent}
+.tile.completed{border-color:color-mix(in srgb,var(--primary) 55%,transparent)}
+a.tile:hover{border-color:var(--ok-canvas)}
+</style>
+</head>
+<body>
+<div class="pg" role="toolbar" aria-label="Playground controls">
+  <nav class="grp" aria-label="Variants"><span class="lbl">Theme</span><a href="background-a.html">A · Horizon Band</a><a href="background-b.html">B · Contour Trail</a><a href="background-c.html" aria-current="page">C · Deep Teal Canvas</a></nav>
+  <div class="grp"><span class="lbl">Page</span>
+    <button data-k="page" data-v="login">Login</button><button data-k="page" data-v="checklist">Checklist</button><button data-k="page" data-v="material">Material</button></div>
+  <div class="grp"><span class="lbl">View</span>
+    <button data-k="vp" data-v="desktop">Desktop</button><button data-k="vp" data-v="mobile">390px</button></div>
+  <div class="grp"><span class="lbl">Progress</span>
+    <button data-k="preset" data-v="fresh">New joiner</button><button data-k="preset" data-v="mid">Midway</button><button data-k="preset" data-v="done">All done</button></div>
+  <div class="grp"><span class="lbl">Content</span>
+    <button data-k="bg" data-v="false">Shown</button><button data-k="bg" data-v="true">Background only</button></div>
+</div>
+<div class="note"><h2>C · Deep Teal Canvas</h2>The boldest option: the page becomes deep teal and every card stays white, like paper cards on a dark desk. It is not a dark mode; the content cards and their text are unchanged.<ul>
+<li>The cards get much more contrast against the page, so each item stands out on its own. Chapter headings and tags on the canvas switch to light text: 11.6:1 headings, 7.1:1 secondary text, 6.1:1 kickers.</li>
+<li>Decoration is fixed and very faint: concentric rings in the bottom-right corner (white 6%) and one amber arc at the top left. Nothing moves.</li>
+<li>Locked items become a dashed, slightly lighter patch of canvas, and the keyboard focus ring around a card switches to light amber so it stays visible on the dark page.</li>
+<li>Change needed: 5 new canvas tokens in DESIGN.md (`--canvas`, `--on-canvas`, `--on-canvas-2`, `--accent-canvas`, `--ok-canvas`) and overrides for the chapter heading, tags and locked card. The 5 floating shapes and the cursor spotlight are removed. The top bar, chip and every card stay as they are.</li></ul></div>
+<div class="stage"><div class="frame" id="frame"></div></div>
+<template id="deco"><svg viewBox="0 0 1440 1000" preserveAspectRatio="xMaxYMax slice">
+<g class="rings"><circle cx="1330" cy="930" r="150"/><circle cx="1330" cy="930" r="250"/><circle cx="1330" cy="930" r="350"/><circle cx="1330" cy="930" r="450"/><circle cx="1330" cy="930" r="550"/></g>
+<path class="arc" d="M-20 330A260 260 0 0 1 300 -20"/>
+</svg></template>
+<script>
+window.BG = {fixed: document.getElementById('deco').innerHTML};
+</script>
+<script src="shared.js"></script>
+</body>
+</html>

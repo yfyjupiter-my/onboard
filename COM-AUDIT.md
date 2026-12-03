@@ -475,3 +475,44 @@ Action Needed: None. Live-rendered at 320/390/1280px: no horizontal scroll, and 
 Accepted: on short screens the sticky dock covers the bottom ~70px of the viewer (for example, a native video's controls) until the joiner scrolls the page. That is the design from the pick; the content is never hidden for good.
 
 Gate: **PASS**. No open COM items from T9.12.
+
+---
+
+## T9.14 audit gate: T9.13 page background theme A "Horizon Band" (2026-12-03)
+
+COM-062: contrast on and around the band
+Verdict: ✅ Correct
+Action Needed: None. Band fill `#E6EBE4` (`--primary` 9% on `--bg`): `--text` 13.4:1, `--muted` 4.8:1, `--accent` 4.6:1, `--primary` 4.53:1 (at the limit: keep teal text off the band), so any text that lands on it passes 1.4.3. On every live page the band sits behind the top bar's chip (white, unchanged) and the first card, so in practice no text is on it. The checklist and material banners are now `--surface` white: their kicker, title, muted intro and status key are back to the on-white values (amber 5.6:1, muted 5.8:1), and the material tags keep 4.72 / 4.64:1 (wash mixed into `--surface`, COM-058). The band is decoration (non-text contrast 1.4.11 does not apply).
+
+COM-063: decoration is not announced and can't block input
+Verdict: ✅ Correct
+Action Needed: None. The band and hairline are `body::before/::after` with `content:""`, so nothing reaches the accessibility tree. `pointer-events:none` + `z-index:-1` (below `.wrap`'s `z-index:1`) means no control can sit under it. Removed markup: 5 `.bgshape` `<i>` elements and `#spot`. They were not `aria-hidden` (only `#spot` was), so screen readers no longer meet 5 empty items before the top bar.
+
+COM-064: motion (2.2.2 / 2.3.3), hover-only effects
+Verdict: ✅ Correct
+Action Needed: None. Before: 5 shapes looped forever (13–34s) and a cursor spotlight followed the pointer. Both are gone; the background has no animation and no pointer effect. The `pointermove` listener is removed from `checklist.js`, so the checklist no longer rewrites a style on `<body>` on every pointer move.
+
+COM-065: reflow (1.4.10), focus not obscured (2.4.11)
+Verdict: ✅ Correct
+Action Needed: None. Live CSS (fresh image, `app.4349a7560f55.css`) measured in Firefox at 320/390/1280px on the real login page and on checklist/material pages rendered by the real views (rolled-back transaction, no data changed): the band's width always equals the viewport (`left/right:0`). Fixed in the task: the first version overhung 12% each side, which widened the page to 1420px in a 1268px window, because `body`'s `overflow-x:clip` propagates to the viewport and does not clip `body`'s own pseudo-elements. The band can't cover focus (it is behind everything).
+COM-065a (pre-existing, not from T9.13): with classic scrollbars, the full-bleed top bar (`margin:calc(50% - 50vw)`, T9.3) is 6px wider than the page (scrollWidth 314 vs 308 at 320px, 1274 vs 1268 at 1280px). Not user-visible: the viewport's propagated `overflow-x:clip` stops sideways scrolling. Optional, needs OK + a TASKS entry. Login has no top bar and measures equal.
+
+COM-066: visual check against the pick
+Verdict: ✅ Correct
+Action Needed: None. Desktop and 390px screenshots match `background-themes/background-a.html`. Found and fixed in the task: at 250px the hairline peeked 4px below the live checklist/material banners (shorter than in the playground), so the band is 200px on desktop and its lowest point now stays behind the first card. Login: the card straddles the band at 46dvh (34dvh below 720px).
+
+Gate: **PASS**. Open: COM-065a (optional, pre-existing).
+
+---
+
+## T9.17 audit gate: T9.15 Firefox chip ring + T9.16 top bar overhang (COM-065a) (2026-12-03)
+
+COM-067: progress ring shows the real value in Firefox (1.1.1 / 1.3.1 consistency)
+Verdict: ✅ Correct
+Action Needed: None. Before, Firefox dropped the unitless `calc(100 * …)`, so the chip's ring always looked complete even at "0 of 3 complete": the picture contradicted the text. Now it's `calc(100px * …)`. Measured in Firefox on pages rendered by the real view (rolled-back transaction, no data changed), animations off: 0/3 → offset 100px (empty), 1/3 → 66.7px (a third), and the rail matches. The draw-in animation still runs (`tb-draw` from 100px) and the global reduced-motion rule still stops it. The ring stays `aria-hidden`; the text carries the value (COM-014).
+
+COM-068: reflow (1.4.10) after COM-065a
+Verdict: ✅ Correct
+Action Needed: None. `html{overflow-x:clip}` lets `body`'s own `overflow-x:clip` cut the top bar's half-scrollbar overhang. Firefox with classic scrollbars: scrollWidth = clientWidth on login, checklist and material at 320 and 1280px (was 314/308 and 1274/1268). The bar is still full-bleed, its content still lines up with `.wrap` (left 18 / 134px), the chip is centred (154 / 634px), the bar stays sticky (top of the viewport after a 300px scroll), and fixed elements are unaffected. COM-065a closed.
+
+Gate: **PASS**. No open COM items.

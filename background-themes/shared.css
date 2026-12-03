@@ -1,0 +1,252 @@
+/* Background theme playground: shared chrome + the live screens. Playground only, not shipped.
+   Warm Welcome tokens (DESIGN.md) and the live components (T9.1 login, T9.5/T9.9 top bar,
+   T9.7 checklist, T9.11 material). Only the background layer changes between A / B / C.
+   Fonts are the vendored local files; no CDN. */
+@font-face{font-family:Inter;src:url(../web/static/fonts/inter.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Bricolage Grotesque";src:url(../web/static/fonts/bricolage.woff2) format("woff2");font-weight:200 800;font-display:swap}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:400 16px/1.6 Inter,system-ui,sans-serif;background:#e9e6e1;color:#25201b}
+
+/* ---------- playground chrome ---------- */
+.pg{position:sticky;top:0;z-index:100;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;
+  padding:12px 18px;background:#fff;border-bottom:1px solid #ddd6cb}
+.pg .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pg .lbl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6f6457}
+.pg button,.pg a{display:inline-flex;align-items:center;height:36px;padding:0 12px;border-radius:10px;border:1px solid #ddd6cb;
+  background:#fff;font:600 13px Inter,system-ui,sans-serif;color:#25201b;cursor:pointer;text-decoration:none}
+.pg button[aria-pressed="true"],.pg a[aria-current="page"]{background:#25201b;color:#fff;border-color:#25201b}
+.pg button:focus-visible,.pg a:focus-visible{outline:2px solid #a84e08;outline-offset:2px}
+.note{max-width:1100px;margin:16px auto 0;padding:0 18px;font-size:14px;color:#4b4339}
+.note h2{font:800 22px/1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.03em;margin:0 0 6px}
+.note ul{margin:6px 0 0;padding-left:18px}
+.stage{display:flex;justify-content:center;padding:18px}
+.frame{container-type:inline-size;position:relative;isolation:isolate;width:100%;max-width:1100px;height:780px;
+  overflow:hidden;border-radius:14px;box-shadow:0 1px 0 #ddd6cb,0 10px 30px rgba(0,0,0,.08)}
+.frame.mobile{max-width:390px;height:820px}
+
+/* ---------- Warm Welcome tokens (DESIGN.md §1, §3) ---------- */
+.frame{--bg:#fbf7f0;--surface:#fff;--text:#25201b;--muted:#6f6457;--primary:#0f766e;--primary-ink:#fff;
+  --accent:#a84e08;--line:#ece3d6;--ok:#0f766e;--radius:16px;--shadow:0 2px 6px rgba(120,90,40,.08);
+  /* the page background: themes override this one token (and the .bg-fixed / .bg-scroll layers) */
+  --page:var(--bg);background:var(--page);color:var(--text)}
+
+/* Background layers.
+   .bg-fixed  = pinned to the viewport (production: position:fixed on <body>), sits behind the scroller.
+   .bg-scroll = part of the page, scrolls with it (production: absolute inside .wrap / body). */
+.bg-fixed{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.scroller{position:relative;z-index:1;scrollbar-width:thin;height:100%;overflow-y:auto;overflow-x:hidden;scroll-padding-top:96px;scroll-behavior:smooth}
+.root{position:relative;min-height:100%;isolation:isolate}
+.bg-scroll{position:absolute;inset:0 0 auto;z-index:-1;pointer-events:none;overflow:hidden}
+.frame.bg-only .page,.frame.bg-only .login,.frame.bg-only .topbar>*:not(.rail){visibility:hidden}
+
+/* ---------- shared components (from web/assets/tailwind.css) ---------- */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.title{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;letter-spacing:-.04em;
+  line-height:.95;margin:0;font-optical-sizing:auto;text-wrap:balance}
+.title em{font-style:normal;font-weight:500;color:var(--primary)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
+.kicker{font-size:11px;font-weight:700;line-height:1.4;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.headline{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:19px;line-height:1.1;
+  letter-spacing:-.03em;font-optical-sizing:auto;overflow-wrap:anywhere}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;line-height:1.6;
+  padding:2px 10px;border-radius:99px;border:1px solid;white-space:nowrap}
+.tag svg{width:12px;height:12px}
+.tag.done{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--surface));border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.tag.todo{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.tag.neutral{color:var(--muted);background:color-mix(in srgb,var(--muted) 12%,var(--surface));border-color:color-mix(in srgb,var(--muted) 45%,transparent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;
+  border-radius:10px;font:600 14px Inter,system-ui,sans-serif;border:1px solid var(--line);background:transparent;
+  color:var(--text);cursor:pointer;white-space:nowrap;text-decoration:none;transition:background .15s,border-color .15s,filter .15s}
+.btn.sm{height:36px;padding:0 12px}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.primary{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:var(--surface)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.frame a:focus-visible,.frame button:focus-visible,.frame input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.mk{flex:none;width:24px;height:24px;border-radius:99px;display:grid;place-items:center}
+.mk svg{width:14px;height:14px}
+.mk.completed{background:var(--primary);color:#fff}
+.mk.viewed{border:2px solid var(--accent);color:var(--accent)}
+.mk.viewed svg{width:20px;height:20px}
+.mk.none{border:2px solid color-mix(in srgb,var(--muted) 55%,var(--line))}
+.mk.locked{border:2px dashed color-mix(in srgb,var(--muted) 70%,var(--line));color:var(--muted)}
+.mk.locked svg{width:12px;height:12px}
+
+/* ---------- live top bar: T9.3 Brand Band + T9.5 Edge Rail chip + T9.9 profile left ---------- */
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:10px 18px 14px;
+  background:var(--primary);color:#fff}
+.topbar .spacer{flex:1}
+.topbar :focus-visible{outline:2px solid #fff!important}
+.topbar .me{display:flex;align-items:center;gap:10px;min-width:36px;max-width:min(260px,calc(50cqw - 120px))}
+.topbar .avatar{flex:none;width:36px;height:36px;border-radius:99px;display:grid;place-items:center;
+  background:#fff;color:var(--primary);font-size:13px;font-weight:700;letter-spacing:.02em;line-height:1;
+  box-shadow:0 0 0 2px var(--primary),0 0 0 3px rgb(255 255 255 / .5)}
+.topbar .ident{display:flex;flex-direction:column;line-height:1.25;min-width:0;margin-top:-3px}
+.topbar .who{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .mail{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .out{background:transparent;color:#fff;border-color:rgb(255 255 255 / .55)}
+.topbar .rail{position:absolute;left:0;right:0;bottom:0;height:4px;overflow:hidden;background:color-mix(in srgb,#000 22%,transparent)}
+.topbar .rail i{display:block;height:100%;background:#fff;transform-origin:left;transform:scaleX(var(--p,0))}
+.topbar .chip{position:absolute;top:100%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;
+  height:32px;padding:0 14px 0 6px;border-radius:99px;background:var(--surface);color:var(--primary);
+  border:1px solid var(--line);box-shadow:var(--shadow);font-size:13px;font-weight:600;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.topbar .mini{width:22px;height:22px;transform:rotate(-90deg)}
+.topbar .mini circle{fill:none;stroke-width:3.5}
+.topbar .mini .trk{stroke:var(--line)}
+.topbar .mini .arc{stroke:var(--primary);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:calc(100px * (1 - var(--p,0)))}
+.topbar .chip .ok{width:22px;height:22px;padding:4px;border-radius:99px;background:var(--primary);color:#fff}
+.topbar .short{display:none}
+@container (max-width:720px){
+  .topbar{gap:10px}
+  .topbar .short{display:inline}
+  .topbar .count,.topbar .ident,.topbar .out .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .topbar .out{width:36px;padding:0}
+}
+
+/* ---------- T9.7 checklist: banner + row cards ---------- */
+.page{max-width:1036px;margin:0 auto;padding:52px 18px 40px}
+.banner{position:relative;overflow:hidden;display:grid;grid-template-columns:1fr auto;align-items:end;gap:20px 32px;
+  padding:30px 30px 28px;margin-bottom:34px;background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+.banner>*{position:relative;z-index:1}
+.banner>i{position:absolute;z-index:0;pointer-events:none}
+.banner .s1{width:240px;height:240px;border-radius:50%;right:-70px;top:-110px;border:2px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.banner .s2{width:130px;height:130px;border-radius:30px;right:200px;bottom:-80px;transform:rotate(18deg);
+  background:color-mix(in srgb,var(--primary) 12%,transparent)}
+.banner .kicker{display:block;margin:0 0 12px}
+.banner .title{font-size:46px}
+.banner .lede{margin:12px 0 0;max-width:44ch;color:var(--muted)}
+.legend{list-style:none;margin:0;padding:12px 16px;display:grid;grid-template-columns:auto auto;gap:8px 18px;
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:13px;color:var(--muted)}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend .mk{width:20px;height:20px}
+.legend .mk svg{width:12px;height:12px}
+.legend .mk.viewed svg{width:16px;height:16px}
+.legend .mk.locked svg{width:10px;height:10px}
+
+.sec{scroll-margin-top:96px}
+.sec+.sec{margin-top:34px}
+.sec-h{display:flex;align-items:center;gap:14px;margin:0 0 14px}
+.sec-h h2{font-size:26px;line-height:1.05;color:var(--sec-ink,var(--text))}
+.sec-h .kicker{display:block;margin-bottom:6px;color:var(--sec-kicker,var(--accent))}
+.sec-h .rule{flex:1;min-width:24px;height:1px;background:var(--sec-rule,var(--line));align-self:center}
+
+.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:12px}
+.tile{display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:16px;min-height:92px;padding:14px 18px 14px 14px;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+  color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
+a.tile:hover{border-color:var(--primary);transform:translateY(-2px)}
+.tile .ic{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;color:var(--primary);
+  background:color-mix(in srgb,var(--primary) 10%,var(--surface))}
+.tile .ic svg{width:26px;height:26px}
+.tile.type-video .ic{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.tile .txt{display:flex;flex-direction:column;gap:6px;min-width:0}
+.tile .st{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;white-space:nowrap}
+.tile .st.completed{color:var(--primary)}
+.tile .st.viewed{color:var(--accent)}
+.tile .st.none,.tile .st.locked{color:var(--muted)}
+.tile .go{width:18px;height:18px;color:var(--muted)}
+.tile.completed{border-color:color-mix(in srgb,var(--primary) 40%,var(--line))}
+.tile.locked{background:var(--bg);box-shadow:none;border-style:dashed;border-color:color-mix(in srgb,var(--muted) 40%,var(--line));cursor:not-allowed}
+.tile.locked .ic{color:var(--muted);background:color-mix(in srgb,var(--muted) 10%,transparent)}
+.tile.locked .st{white-space:normal;max-width:150px;line-height:1.35}
+
+/* ---------- T9.11 material: banner + viewer + dock ---------- */
+.mt-banner{position:relative;overflow:hidden;padding:20px 26px 26px;margin-bottom:18px;
+  background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+.mt-banner>*{position:relative;z-index:1}
+.mt-banner>i{position:absolute;z-index:0;pointer-events:none}
+.mt-banner .mt-s1{width:220px;height:220px;border-radius:50%;right:-60px;top:-120px;border:2px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.mt-banner .mt-s2{width:110px;height:110px;border-radius:26px;right:170px;bottom:-74px;transform:rotate(18deg);
+  background:color-mix(in srgb,var(--primary) 12%,transparent)}
+.mt-btop{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.mt-crumb{font-size:13px;color:var(--muted)}
+.mt-main{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:18px;align-items:center}
+.mt-main .ic{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;color:var(--primary);
+  background:var(--surface);border:1px solid var(--line)}
+.mt-main .ic svg{width:30px;height:30px}
+.mt-main .kicker{display:block;margin:0 0 8px}
+.mt-main .title{font-size:38px;overflow-wrap:anywhere}
+.mt-view{padding:12px}
+.mt-pdf{height:520px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#f3efe8;padding:18px;display:grid;gap:18px;justify-items:center}
+.sheet{width:min(100%,560px);aspect-ratio:1/1.3;background:#fff;border:1px solid var(--line);border-radius:4px;padding:8% 9%;display:flex;flex-direction:column;gap:10px}
+.sheet b{display:block;height:16px;width:55%;border-radius:4px;background:#d9d2c6;margin-bottom:10px}
+.sheet i{display:block;height:8px;border-radius:4px;background:#ebe5db}
+.sheet i:nth-child(4n){width:82%}.sheet i:nth-child(5n){width:64%}
+.mt-dock{position:sticky;bottom:16px;z-index:5;display:flex;align-items:center;gap:14px;max-width:760px;margin:18px auto 0;
+  padding:10px 10px 10px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow),0 0 0 4px color-mix(in srgb,var(--bg) 85%,transparent)}
+.mt-st{flex:1;min-width:0;margin:0;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;color:var(--muted)}
+.mk.is-new{border:2px solid color-mix(in srgb,var(--muted) 55%,var(--line))}
+
+/* ---------- T9.1 login: Warm Split ---------- */
+.login{min-height:100%;display:grid;place-items:center;padding:36px 18px}
+.login-shell{display:grid;grid-template-columns:1.05fr 1fr;width:100%;max-width:880px;padding:0;overflow:hidden}
+.login-side{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:22px;padding:32px;
+  background:color-mix(in srgb,var(--primary) 8%,var(--surface));border-right:1px solid var(--line)}
+.login-side>*{position:relative;z-index:1}
+.login-side .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px}
+.login-side .brand .mark{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--primary);color:#fff}
+.login-side .brand .mark svg{width:16px;height:16px}
+.login-side .kicker{display:block;margin:0 0 10px}
+.login-side .title{font-size:44px}
+.login-lede{margin:0;max-width:30ch;color:var(--muted)}
+.login-side>i{position:absolute;z-index:0;pointer-events:none}
+.login-side .ls1{width:220px;height:220px;border-radius:50%;right:-80px;top:-70px;border:2px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.login-side .ls2{width:120px;height:120px;border-radius:28px;right:30px;bottom:-50px;transform:rotate(18deg);background:color-mix(in srgb,var(--primary) 12%,transparent)}
+.login-steps{list-style:none;margin:auto 0 0;padding:0;display:grid;gap:10px}
+.login-steps li{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.login-steps b{display:block;font-size:14px;line-height:1.3}
+.login-steps span{font-size:12px;color:var(--muted)}
+.login-steps .tick{flex:none;width:24px;height:24px;border-radius:99px;border:2px solid color-mix(in srgb,var(--primary) 45%,var(--line))}
+.login-form{display:flex;flex-direction:column;justify-content:center;padding:32px}
+.login-form h2{font:800 26px/1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.03em;margin:0 0 6px}
+.login-hint{margin:0 0 22px;color:var(--muted)}
+.login-field+.login-field{margin-top:14px}
+.login-field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.login-field input{width:100%;height:42px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);font:inherit;color:var(--text)}
+.login-form .btn{width:100%;margin-top:18px}
+.login-help{margin:18px 0 0;font-size:13px;text-align:center;color:var(--muted)}
+
+@container (max-width:720px){
+  .page{padding:44px 14px 28px}
+  .banner{grid-template-columns:1fr;padding:22px;margin-bottom:26px}
+  .banner .title{font-size:36px}
+  .banner .s1{width:170px;height:170px;right:-70px;top:-80px}
+  .banner .s2{display:none}
+  .legend{grid-template-columns:1fr 1fr}
+  .sec+.sec{margin-top:26px}
+  .sec-h{flex-wrap:wrap;gap:10px}
+  .sec-h h2{font-size:22px}
+  .sec-h .rule{display:none}
+  .sec-h .txt{flex:1;min-width:0}
+  .tile{grid-template-columns:48px 1fr;gap:6px 14px;padding:12px 14px;min-height:0}
+  .tile .ic{width:48px;height:48px;border-radius:12px;grid-row:span 2;align-self:start}
+  .tile .ic svg{width:22px;height:22px}
+  .tile .st{grid-column:2}
+  .tile .go{display:none}
+  .headline{font-size:17px}
+  .tile.locked .st{max-width:none}
+  .mt-banner{padding:16px 18px 20px}
+  .mt-banner .mt-s2,.mt-crumb{display:none}
+  .mt-main{grid-template-columns:48px minmax(0,1fr);gap:8px 14px;align-items:start}
+  .mt-main .ic{width:48px;height:48px;border-radius:12px}
+  .mt-main .ic svg{width:22px;height:22px}
+  .mt-main .tag{grid-column:2;justify-self:start}
+  .mt-main .title{font-size:28px}
+  .mt-view{padding:8px}
+  .mt-pdf{height:420px;padding:10px}
+  .mt-dock{bottom:10px;flex-wrap:wrap;gap:10px;padding:12px}
+  .mt-st{flex:1 1 100%;font-size:13px}
+  .mt-dock .btn{flex:1 1 100%}
+  .login{padding:22px 14px}
+  .login-shell{grid-template-columns:1fr}
+  .login-side{border-right:0;border-bottom:1px solid var(--line);padding:22px}
+  .login-side .title{font-size:36px}
+  .login-steps{display:none}
+  .login-form{padding:22px}
+}
+@media (prefers-reduced-motion:reduce){.frame *{animation:none!important;transition:none!important}.scroller{scroll-behavior:auto}}

@@ -706,3 +706,31 @@ Verdict: ✅ Correct
 Action Needed: None. New code only toggles `hidden` on two server-rendered elements and sets `aria-describedby` to one of three constant ids. No `innerHTML`, no string-built markup, no new event source. The PDF failure path still writes with `textContent` only. Live check with the production CSP (`script-src 'self'`): 0 violations from the page. The "File unavailable" state keeps Mark complete disabled. That is stricter than before, but the gate is still client-side only (BUS-006, unchanged).
 
 Gate: **PASS**. Open: SEC-068a (quiz, result, `_topbar`), carry-forward.
+
+---
+
+## T9.14 audit gate: T9.13 page background theme A "Horizon Band" (2026-12-03)
+
+SEC-087: new surface
+Verdict: ✅ Correct
+Action Needed: None. CSS only: two pseudo-elements on `body` using existing tokens. No new markup, template data, URL, `url()`, font, image or external request. Templates lost markup (5 `.bgshape`, `#spot`) and gained none; no `|safe`, `autoescape off` or `mark_safe` touched.
+
+SEC-088: JavaScript and CSP
+Verdict: ✅ Correct
+Action Needed: None. `checklist.js` only lost code: the global `pointermove` handler that wrote `--mx/--my` into `body.style` on every move is gone. The rest (congrats dialog, ribbon burst) is unchanged. The live CSP header is unchanged (`script-src 'self'; worker-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'`). `checklist.html` has 0 inline `style=""`; SEC-068a is unchanged (quiz, result, `_topbar`).
+
+SEC-089: build output
+Verdict: ✅ Correct
+Action Needed: None. The rebuilt `app.css` contains the band and no `bgshape` / `#spot` / `bgfloat` / `radial-gradient` rules. Tailwind adds a plain `var(--primary)` fallback before the `color-mix()` band fill; browsers without `color-mix()` (pre-2023) would show a solid teal band, a cosmetic-only issue, accepted. Tests 46/46 (checklist test extended: no `bgshape`, no `id="spot"`).
+
+Gate: **PASS**. Open: SEC-068a (quiz, result, `_topbar`), carry-forward.
+
+---
+
+## T9.17 audit gate: T9.15 Firefox chip ring + T9.16 top bar overhang (2026-12-03)
+
+SEC-090: change surface
+Verdict: ✅ Correct
+Action Needed: None. CSS only, 3 declarations in `assets/tailwind.css` (two `px` units, one `html{overflow-x:clip}`). No template, JS, URL, header or data change. The CSP is unchanged. `overflow-x:clip` can't hide or overlay content from another origin (no iframe or positioning change), and the `#login-loading` overlay and `<dialog>` still render above the page (fixed and top layer are not clipped). Tests 46/46.
+
+Gate: **PASS**. Open: SEC-068a (quiz, result, `_topbar`), carry-forward.

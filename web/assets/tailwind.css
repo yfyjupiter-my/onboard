@@ -47,6 +47,10 @@
     margin:0; background:var(--bg); color:var(--text);
     font:400 16px/1.6 Inter,system-ui,sans-serif; padding:18px; overflow-x:clip;
   }
+  /* T9.16 (COM-065a): clip on html goes to the viewport, so body's own overflow-x:clip clips body's box and
+     cuts the full-bleed top bar's overhang (50vw includes the scrollbar). clip makes no scroll container:
+     the sticky bar, the fixed #login-loading overlay and <dialog> are unaffected. */
+  html{overflow-x:clip}
   html{scroll-padding-top:96px} /* COM-013: focus/anchor scrolling stops below the sticky bar + its progress chip (T9.5) */
   /* Optical Grotesque titles: heavy, tight, opsz cranked up so the display cut is used at any size.
      `em` inside a title is the accent word — lighter grade, teal. Not italics. */
@@ -67,33 +71,29 @@
 @layer components {
 .wrap{max-width:1000px;margin:0 auto;position:relative;z-index:1}
 
-/* Landing background — flat floating shapes (DESIGN.md tokens, transform-only animation).
-   ponytail: fixed-position decor, so it never affects layout or scroll width. */
-/* z-index:-1 inside .wrap's stacking context → always behind the cards, never above them */
-.bgshape{position:fixed;z-index:-1;pointer-events:none;will-change:transform}
-.bgshape.s1{width:300px;height:300px;border-radius:50%;top:-90px;left:-80px;
-  background:color-mix(in srgb,var(--primary) 9%,transparent);animation:bgfloat1 17s ease-in-out infinite}
-.bgshape.s2{width:170px;height:170px;border-radius:50%;right:6%;top:14%;
-  border:2px solid color-mix(in srgb,var(--accent) 40%,transparent);animation:bgfloat2 13s ease-in-out infinite}
-.bgshape.s3{width:240px;height:70px;border-radius:99px;bottom:16%;left:5%;
-  background:color-mix(in srgb,var(--accent) 11%,transparent);animation:bgfloat3 21s ease-in-out infinite}
-.bgshape.s4{width:130px;height:130px;border-radius:30px;bottom:-40px;right:14%;
-  background:color-mix(in srgb,var(--primary) 12%,transparent);animation:bgspin 34s linear infinite}
-.bgshape.s5{width:90px;height:90px;border-radius:50%;top:52%;left:44%;
-  border:2px solid color-mix(in srgb,var(--primary) 22%,transparent);animation:bgfloat2 25s ease-in-out infinite reverse}
-/* Narrow screens: the %-positioned shapes fall off-canvas, so pull them back in and
-   shrink them — otherwise only the top-left circle is ever visible on a phone. */
-@media (max-width:600px){
-  .bgshape.s1{width:200px;height:200px;top:-70px;left:-60px}
-  .bgshape.s2{width:110px;height:110px;right:-30px;top:22%}
-  .bgshape.s3{width:170px;height:52px;bottom:22%;left:-40px}
-  .bgshape.s4{width:90px;height:90px;bottom:-24px;right:-18px}
-  .bgshape.s5{width:64px;height:64px;top:60%;left:6%}
+/* T9.13 page background, theme A "Horizon Band" (background-themes/background-a.html).
+   CSS only, no extra element: body::before = a flat pale teal band (primary 9% on paper = #E6EBE4)
+   from the top of the page with a soft convex lower edge; body::after = a 2px amber hairline that
+   follows the curve 16px lower. The first card on each page sits on that horizon: 200px keeps the
+   curve's lowest point (and the hairline under it) hidden behind the first card, the shortest being
+   the material banner (ends ~263px). Absolute (containing block = the initial viewport), so it
+   scrolls away with the page. left/right:0, never wider: body is not positioned, so body's
+   overflow-x:clip does not clip these absolute pseudo-elements, and any overhang would widen the page.
+   z-index:-1 paints it above the canvas (body's paper background propagates there) and below .wrap.
+   Flat fills only (DESIGN.md §6); nothing moves. */
+body::before,body::after{content:"";position:absolute;left:0;right:0;top:0;z-index:-1;pointer-events:none;
+  height:var(--horizon,200px)}
+body::before{background:color-mix(in srgb,var(--primary) 9%,var(--bg));border-radius:0 0 50% 50% / 0 0 70px 70px}
+body::after{height:calc(var(--horizon,200px) + 16px);border-bottom:2px solid color-mix(in srgb,var(--accent) 32%,transparent);
+  border-radius:0 0 50% 50% / 0 0 76px 76px}
+/* login: the card is centred in the viewport, so the band ends near the middle of the screen */
+body:has(.login){--horizon:46vh;--horizon:46dvh}
+@media (max-width:720px){
+  body{--horizon:210px}
+  body:has(.login){--horizon:34vh;--horizon:34dvh}
+  body::before{border-radius:0 0 50% 50% / 0 0 40px 40px}
+  body::after{border-radius:0 0 50% 50% / 0 0 46px 46px}
 }
-@keyframes bgfloat1{50%{transform:translate(34px,26px) scale(1.06)}}
-@keyframes bgfloat2{50%{transform:translate(-26px,34px)}}
-@keyframes bgfloat3{50%{transform:translate(40px,-22px)}}
-@keyframes bgspin{to{transform:rotate(360deg)}}
 
 .card{
   background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
@@ -107,7 +107,7 @@
 /* T9.7 checklist, theme B "Banner + Row Cards". Flat tints + inline SVG only (DESIGN.md §1, §4).
    cl- prefix: none of these names can collide with a Tailwind utility (see the T8.1 .ring fix). */
 .cl-banner{position:relative;overflow:hidden;display:grid;grid-template-columns:1fr auto;align-items:end;gap:20px 32px;
-  padding:30px 30px 28px;margin-bottom:34px;background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+  padding:30px 30px 28px;margin-bottom:34px;background:var(--surface)}  /* T9.13: white on the Horizon band */
 .cl-banner>*{position:relative;z-index:1}
 /* decorative flat shapes, clipped by the banner (same pair as the login panel) */
 .cl-banner>i{position:absolute;z-index:0;pointer-events:none}
@@ -241,8 +241,10 @@ a.cl-row:hover{border-color:var(--primary)}
 .topbar .mini circle{fill:none;stroke-width:3.5}
 .topbar .mini .trk{stroke:var(--line)}
 .topbar .mini .arc{stroke:var(--primary);stroke-linecap:round;stroke-dasharray:100;
-  stroke-dashoffset:calc(100 * (1 - var(--p,0)));animation:tb-draw 1.1s .15s cubic-bezier(.2,.8,.2,1) both}
-@keyframes tb-draw{from{stroke-dashoffset:100}}
+  stroke-dashoffset:calc(100px * (1 - var(--p,0)));animation:tb-draw 1.1s .15s cubic-bezier(.2,.8,.2,1) both}
+/* T9.15: px, not a unitless calc(): Firefox drops calc(100 * …) here and the ring always looked full.
+   With pathLength=100, 100px = the whole path, so the values are unchanged in Chromium. */
+@keyframes tb-draw{from{stroke-dashoffset:100px}}
 .topbar .chip .ok{width:22px;height:22px;padding:4px;border-radius:99px;background:var(--primary);color:#fff}
 .topbar .short{display:none}
 /* T6.19: initials avatar + name + email */
@@ -305,7 +307,7 @@ a.cl-row:hover{border-color:var(--primary)}
 /* T9.11 material page, theme B "Banner + Floating Dock". mt- prefix: no Tailwind utility collisions.
    Banner = same tinted card + clipped flat shapes as .cl-banner; viewer card; dock stuck to the viewport bottom. */
 .mt-banner{position:relative;overflow:hidden;padding:20px 26px 26px;margin-bottom:18px;
-  background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+  background:var(--surface)}  /* T9.13: white on the Horizon band */
 .mt-banner>*{position:relative;z-index:1}
 .mt-banner>i{position:absolute;z-index:0;pointer-events:none}
 .mt-banner .mt-s1{width:220px;height:220px;border-radius:50%;right:-60px;top:-120px;
@@ -325,8 +327,8 @@ a.cl-row:hover{border-color:var(--primary)}
 .mt-main .kicker{margin:0 0 8px;font-size:11px;font-weight:700;line-height:1.4;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
 .mt-main .title{font-size:38px;overflow-wrap:anywhere}
 .mt-main .tag svg{width:12px;height:12px}
-/* Tags sit on the banner's teal tint, where their usual 12% wash drops the 11px text to ~4.2:1.
-   Mixing the wash into --surface instead restores the normal on-white values (4.72 / 4.64:1). */
+/* COM-058: the 12% wash is mixed into --surface, not transparent, so the tags keep their on-white values
+   on any banner fill (white since T9.13): 4.72 / 4.64:1. On the old teal tint a transparent wash fell to ~4.2:1. */
 .mt-main .tag.todo{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 .mt-main .tag.done{background:color-mix(in srgb,var(--ok) 12%,var(--surface))}
 .mt-view{padding:12px}
@@ -376,19 +378,12 @@ html:has(.mt-dock){scroll-padding-bottom:110px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* ---- checklist.html (moved from its inline <style>, T8.4) ---- */
-/* Cursor spotlight: two CSS vars set on pointermove (checklist.js), no per-frame JS */
-#spot{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .35s;
-  background:radial-gradient(340px circle at var(--mx,50%) var(--my,50%),
-    color-mix(in srgb,var(--accent) 45%,transparent),
-    color-mix(in srgb,var(--accent) 16%,transparent) 42%,transparent 72%)}
-body.spot-on #spot{opacity:1}
 #congrats{max-width:min(380px,calc(100% - 32px));text-align:center;color:var(--text);margin:auto}
 #congrats .cg-emoji{font-size:48px;line-height:1}
 #congrats h2{font-size:28px;margin:12px 0 6px}
 #congrats p{margin:0;color:var(--muted)}
 #congrats .btn{width:100%;margin-top:18px}
 #congrats::backdrop{background:rgba(37,32,27,.45)}
-@media (hover:none),(prefers-reduced-motion:reduce){#spot{display:none}}
 
 /* ---- registration/login.html — T9.1 theme A "Warm Split" ---- */
 /* Brand panel + form panel in one card; stacks <720px. DESIGN.md tokens only, flat (no gradient). */

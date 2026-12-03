@@ -358,6 +358,9 @@ class ChecklistChapterTests(TestCase):
         # T9.7: banner title is outside the item cards; each item is a row card with a status label.
         resp = self.client.get(reverse("home"))
         self.assertContains(resp, '<div class="card cl-banner">', html=False)
+        # T9.13: Horizon band is CSS only; the floating shapes and cursor spotlight are gone.
+        self.assertNotContains(resp, "bgshape")
+        self.assertNotContains(resp, 'id="spot"')
         self.assertContains(resp, '<ul class="cl-legend" aria-label="Status key">', html=False)
         self.assertContains(resp, f'<a href="{reverse("material", args=[sec.pk])}" class="tile cl-row type-link is-done">', html=False)
         self.assertContains(resp, f'<a href="{reverse("material", args=[info.pk])}" class="tile cl-row type-link">', html=False)
