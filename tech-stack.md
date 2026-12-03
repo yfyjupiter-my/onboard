@@ -12,11 +12,11 @@ Onboard is an employee onboarding portal. HR/IT staff publish materials (PDF, vi
 | Framework | Django 5.2.4, gunicorn 23 (3 workers, 120s timeout) |
 | Database | Postgres 16 (alpine), connected via psycopg 3 and dj-database-url |
 | Object storage | MinIO (`pgsty/minio:RELEASE.2026-08-04T00-00-00Z`), accessed via django-storages[s3] and boto3 |
-| Frontend | Django templates, Tailwind v4 (standalone CLI at build), vanilla JS, PDF.js stored in the repo (no CDN) |
+| Frontend | Django templates, Tailwind v4.3.5 (standalone CLI in a Docker build stage, pinned + SHA256-checked, no Node), vanilla JS, PDF.js 4.6.82 stored in the repo (no CDN) |
 | Static files | whitenoise, plus fonts kept locally under `static/fonts/` |
 | Proxy | nginx:alpine on host port `:8001` |
 | Infra | Docker Compose, four services on one host |
-| Tests | Django `TestCase`, 45 tests in `web/core/tests.py` |
+| Tests | Django `TestCase`, 46 tests in `web/core/tests.py` |
 
 ## Architecture
 
@@ -41,10 +41,10 @@ Browser ──:8001──► nginx ──/──────► web (Django/guni
   - `middleware.py`: `SplitSessionMiddleware`, which keeps admin and frontend sessions separate.
   - `management/commands/ensure_bucket.py`, plus 11 migrations.
 - `web/templates/`: the joiner UI (login, checklist, material, quiz, result, topbar) and admin overrides.
-- `web/assets/tailwind.css`: Tailwind source (DESIGN.md tokens). `web/static/`: generated `app.css`, vanilla JS (`js/`), PDF.js (`vendor/`) and fonts.
+- `web/assets/tailwind.css`: Tailwind source (DESIGN.md tokens in `@theme`). `web/static/`: generated `app.css` (gitignored), page JS (`js/checklist.js`, `js/material.js` review gate, `js/login.js`), PDF.js (`vendor/`) and fonts.
 - `nginx/default.conf.template`: the nginx config, filled in from environment variables (only `MINIO_BUCKET` is substituted), with a baseline CSP, `nosniff`, and Docker DNS re-resolution.
 - Root docs: `prd.md`, `finalize.md` (P1–P15 plus decisions D1–D17), `TASKS.md`, `STATUS.md`, `DESIGN.md`, and six `*-AUDIT.md` files.
-- Root HTML files (`wireframe`, `themes`, `mockup`, `cursor`, `ribbon` and others) are design playgrounds and are not part of the app.
+- Root HTML files (`wireframe`, `themes`, `mockup`, `cursor`, `ribbon` and others) and the `login-theme-*`, `navbar-*`, `checklist-themes/`, `material-themes/` and `background-themes/` playgrounds are design references only and are not part of the app.
 
 ## Entry Points
 
@@ -59,6 +59,7 @@ Browser ──:8001──► nginx ──/──────► web (Django/guni
 - **Auth:** Django sessions with split admin and frontend cookies. `@login_required` is on every joiner view. Staff can also log in on the frontend.
 - **State machine:** progress moves not_started → viewed → completed. A failed retake never downgrades a completed material (BUS-003).
 - **Review gate:** **Mark complete** stays disabled until the joiner reaches the end of the video or scrolls to the last PDF page. This check runs only in the browser (BUS-006, accepted).
+- **CSP:** set in nginx: `script-src 'self'`, `worker-src 'self'`, `frame-ancestors 'none'`. Pages have no inline `<script>` and no `on*=` handlers. `style-src` stays open while inline `style=""` remains (SEC-068a).
 - **Code comments:** decisions are tagged with their ID (`SEC-0xx`, `BUS-0xx`, `T6.x`, `P#`/`D#`), which link back to the audit files and `finalize.md`.
 
 ## Quick Commands
@@ -69,12 +70,13 @@ Browser ──:8001──► nginx ──/──────► web (Django/guni
 | Run | `docker compose up --build -d` → `http://localhost:8001` |
 | Admin user | `docker compose run --rm web python manage.py createsuperuser` |
 | Migrations | `docker compose run --rm web python manage.py makemigrations` |
-| Tests | `docker compose run --rm web python manage.py test core` (rebuild first: code is baked into the image, nothing is mounted) |
+| Tests | `docker compose run --rm web python manage.py test core` (rebuild first: code is baked into the image, nothing is mounted). On the running stack: `docker compose exec -T web python manage.py test core` |
+| Deploy check | `docker compose run --rm web python manage.py check --deploy` |
 
-## Open Items (from audit files, 2026-11-27)
+## Open Items (from audit files, 2026-12-03)
 
 - The app uses MinIO and Postgres root credentials (SEC-004/061).
 - The live `DJANGO_SECRET_KEY` is weak (SEC-036).
 - No limit on login attempts unless Cloudflare Access is in front (SEC-006).
-- CSP has no `script-src` yet (SEC-041b).
-- The "Architecture & Commands" section of `CLAUDE.md` is out of date: it says `web/` and `nginx/` aren't built yet and gives the app URL as `http://localhost` instead of `:8001`.
+- CSP `style-src` is still open: inline styles remain on quiz, result and `_topbar` (SEC-068a). SEC-041b (`script-src`) was closed in Phase 8.
+- The old `@layer base` input/label/link rules in `tailwind.css` should be scoped or removed during the restyle (CODE-014a).

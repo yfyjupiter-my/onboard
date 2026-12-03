@@ -152,19 +152,19 @@ Action Needed:
 
 > Guidance for Claude Code. Source of truth for scope/design: `prd.md` + `docker-compose.yml`.
 
-**Current state**: only `docker-compose.yml`, `.env.example`, `prd.md` exist. The `web/` (Django) and `nginx/` dirs referenced by Compose are **not scaffolded yet** — `docker compose up` will fail until `./web/Dockerfile` + Django project and `./nginx/default.conf` exist.
+**Current state**: Phases 0–8 done; Phase 9 (screen restyle) in progress — see `TASKS.md` / `STATUS.md`. Code lives in `web/` (Django project `onboard`, single app `core`) and `nginx/default.conf.template`. Stack summary: `tech-stack.md`.
 
-**Stack** (single Ubuntu host, four Compose services): `nginx` (reverse proxy) → `web` (Django/gunicorn) → `db` (postgres:16) + `minio` (S3-compatible object store). Django holds users/metadata/quizzes/progress in Postgres; file bytes (PDFs, MP4s) live in MinIO and are served to the browser via short-lived **presigned URLs** — never routed through Django, never public buckets. `web` container entrypoint runs `migrate` + `collectstatic` then gunicorn on `:8000`.
+**Stack** (single Ubuntu host, four Compose services): `nginx` (reverse proxy) → `web` (Django/gunicorn) → `db` (postgres:16) + `minio` (S3-compatible object store). Django holds users/metadata/quizzes/progress in Postgres; file bytes (PDFs, MP4s) live in MinIO and are served to the browser via short-lived **presigned URLs** — never routed through Django, never public buckets. `web` startup runs `ensure_bucket` (entrypoint) → `migrate` → `clearsessions` → `collectstatic` → gunicorn on `:8000`. nginx is published on host `:8001`; CSP `script-src 'self'` (no inline JS). Frontend: Django templates + Tailwind v4 (`web/assets/tailwind.css`, compiled at image build) + vanilla JS in `web/static/js/`.
 
-**Data model** (to build in Django): `User` · `Material`(title, type, minio object key) · `Quiz`(0/1 per Material) · `Question` · `Choice` · `JoinerProgress`(user, material, status, score, completed_at). Joiners = `is_staff=False`; HR/IT = `is_staff=True` (Django admin). Material with no quiz completes on view; with a quiz, completes only on pass.
+**Data model** (`web/core/models.py`): `User` · `Material`(title, chapter, type pdf/video/link/image, file in MinIO or url, locked, is_active) · `Quiz`(0/1 per Material, pass_mark 80) · `Question` · `Choice` · `JoinerProgress`(user, material, status not_started→viewed→completed, score, passed, completed_at) · `Joiner` (User proxy for admin). Joiners = `is_staff=False`; HR/IT = `is_staff=True` (only staff reach `/admin/`; staff may also use the joiner site, but admin reports list joiners only by default). Material with no quiz completes via **Mark complete** after it has been opened; with a quiz, completes only on pass.
 
-**Commands** (once `web/` exists):
+**Commands**:
 - `cp .env.example .env` then set real secrets — Compose refuses to start without `POSTGRES_PASSWORD` / `MINIO_ROOT_*`.
-- `docker compose up --build` — run the whole stack (app on `http://localhost`).
+- `docker compose up --build` — run the whole stack (app on `http://localhost:8001`).
 - `docker compose run --rm web python manage.py createsuperuser` — first HR/IT admin.
 - `docker compose run --rm web python manage.py makemigrations` — after model changes (`migrate` runs on `web` startup).
-- `docker compose run --rm web python manage.py test [app.Tests.test_x]` — run tests (single test with dotted path).
-- MinIO console: `http://localhost:9001` (only exposed if you add a port map — currently internal-only).
+- `docker compose run --rm web python manage.py test core[.tests.Class.test_x]` — run tests (46; code is baked into the image, so rebuild first). On the running stack: `docker compose exec -T web python manage.py test core`.
+- MinIO console: `http://localhost:9001`, bound to `127.0.0.1` only (SEC-009) — use an SSH tunnel remotely.
 
 ---
 

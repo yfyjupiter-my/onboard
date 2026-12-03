@@ -16,7 +16,7 @@ Employee onboarding: HR/IT publish materials (PDF/video) + optional quizzes in D
 
    `MINIO_PUBLIC_ENDPOINT` is a **single URL**, never a comma-list. Only `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS` take commas.
 
-2. **Two accounts, two doors.** `/admin/` accepts **staff only**; the joiner site **rejects staff**. An HR/IT person who also needs to take onboarding needs two accounts. Never set `is_staff=True` on a joiner — it locks them out of the joiner login.
+2. **Staff vs joiners.** `/admin/` accepts **staff only**. The joiner site accepts **both**, so an HR/IT person can take onboarding with their staff account. Admin and joiner sessions use separate cookies, so signing in or out on one side doesn't affect the other. Admin progress reports and CSV exports list **joiners only** (`is_staff=False`) by default; use the **staff** filter on the Joiners list (*Joiners + staff* / *Staff only*) to see staff progress. Never set `is_staff=True` on a joiner — it gives them the admin and removes them from the default reports.
 
 ---
 
@@ -170,7 +170,7 @@ Each export writes a line to the container log (`docker compose logs web`) namin
 
 ## Migrate / restore on another machine
 
-Three things carry the deployment: the **repo + `.env`**, the **Postgres data** (users, materials, quizzes, progress) and the **MinIO objects** (the actual PDFs/videos — images and documents alike). A fourth is optional: the **Docker images**. `onboard-web` always rebuilds from `web/Dockerfile`, but `minio/minio:latest` and `nginx:alpine` are floating tags, so a fresh host pulls newer versions than the ones you tested — exporting them makes the migration byte-identical.
+Three things carry the deployment: the **repo + `.env`**, the **Postgres data** (users, materials, quizzes, progress) and the **MinIO objects** (the actual PDFs/videos — images and documents alike). A fourth is optional: the **Docker images**. `onboard-web` always rebuilds from `web/Dockerfile`, and MinIO is pinned (`pgsty/minio:RELEASE.2026-08-04T00-00-00Z`), but `nginx:alpine` and `postgres:16-alpine` are floating tags, so a fresh host pulls newer versions than the ones you tested — exporting them makes the migration byte-identical.
 
 ### Back up (on the old host)
 
@@ -192,8 +192,8 @@ tar czf "$B/repo.tar.gz" -C "$(dirname "$PWD")" "$(basename "$PWD")"
 
 # 4. the exact images this stack ran (~260 MB, optional)
 docker images --digests --format '{{.Repository}}:{{.Tag}} {{.ID}} {{.Digest}}' \
-  | grep -E '^(minio/minio|nginx:alpine|postgres:16-alpine|onboard-web)' > "$B/IMAGES.txt"
-docker save minio/minio:latest nginx:alpine postgres:16-alpine onboard-web:latest \
+  | grep -E '^(pgsty/minio|nginx:alpine|postgres:16-alpine|onboard-web)' > "$B/IMAGES.txt"
+docker save pgsty/minio:RELEASE.2026-08-04T00-00-00Z nginx:alpine postgres:16-alpine onboard-web:latest \
   | gzip > "$B/images.tar.gz"
 
 sha256sum "$B"/*.tar.gz "$B"/db.sql > "$B/SHA256SUMS"
@@ -273,7 +273,7 @@ Only after the verification above passes: `docker compose down` (keeps volumes) 
 | `EndpointResolutionError` opening a material | `MINIO_PUBLIC_ENDPOINT` contains a comma-list. It is a single URL. |
 | Changed the host port from 8001 | Update `MINIO_PUBLIC_ENDPOINT` (and CSRF origins) to the new port — presigns include it. |
 | `DisallowedHost` | Add the hostname/IP to `DJANGO_ALLOWED_HOSTS`. |
-| Admin login rejects a joiner account | `/admin/` is staff-only; the joiner site is non-staff-only. Use the right account. |
+| Admin login rejects a joiner account | `/admin/` is staff-only. Joiners use `/`; staff can use both. |
 | `docker compose up` exits with "set POSTGRES_PASSWORD in .env" | `.env` missing or the required vars still blank. |
 | Code changes don't take effect | Code is baked into the image at build — `docker compose build web && docker compose up -d`. |
 
@@ -283,7 +283,7 @@ Only after the verification above passes: `docker compose down` (keeps volumes) 
 
 ```bash
 docker compose run --rm web python manage.py makemigrations        # after model changes
-docker compose run --rm web python manage.py test core             # full suite (16 tests)
+docker compose run --rm web python manage.py test core             # full suite (46 tests)
 docker compose run --rm web python manage.py test core.tests.QuizFlowTests   # single case
 docker compose exec nginx nginx -t                                 # validate proxy config
 docker compose down          # stop (volumes kept)
